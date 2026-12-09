@@ -315,6 +315,7 @@ enum Tok {
         static let minusBadge: CGFloat = 22
         static let menuWide: CGFloat = 320
         static let swatchRing: CGFloat = 2
+        static let menuDot: CGFloat = 12 // 紙的 ⋯ 選單裡「顏色」那列和子選單的色點（2.2 第 5 項）
         static let menuGap: CGFloat = 8 // 選單卡裡組跟組之間那條粗縫（1.1 menuGap）
         static let promptMaxW: CGFloat = 300 // 自己畫的輸入卡（改磚上的字）最寬
         static let seekAnchor = UnitPoint(x: 0.5, y: 1.0 / 3) // 搜尋點一行：那行停在畫面三分之一高
