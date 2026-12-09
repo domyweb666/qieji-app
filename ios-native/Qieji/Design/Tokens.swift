@@ -98,7 +98,7 @@ enum Tok {
         var edge: UInt32?
     }
 
-    // 增加對比的格線＝紙底加上兩倍「格線跟紙底的差」（透明度加倍，12/09）
+    /// 增加對比的格線＝紙底加上兩倍「格線跟紙底的差」（透明度加倍，12/09）
     private static let notes: [String: NoteRaw] = [
         "purple": NoteRaw(
             paper: Four(0xF4EEF2, 0x3F3245, 0xF4EEF2, 0x392D3F), dot: 0xA985AE, darkDot: 0x8A6C8F,
