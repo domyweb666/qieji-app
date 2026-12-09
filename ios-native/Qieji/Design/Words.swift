@@ -119,6 +119,7 @@ enum Words {
 
     static let version = "版本"
     static let colorTitle = "顏色"
+    static let allListsChange = "所有清單都會換" // 紙的 ⋯ 選單裡字的大小、紙張材質那組的組名（2.2 第 5 項）
     static let directory = "目錄"
     static let search = "搜尋清單"
     static let emptyPaper = "這張還是空的"

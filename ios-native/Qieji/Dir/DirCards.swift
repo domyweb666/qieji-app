@@ -2,7 +2,7 @@ import SwiftUI
 import UIKit
 
 /// 長按一塊磚（照 1.1 PopMenu＋Swatches）：那塊浮在原位，選單卡接在它下面（放不下就上面），從靠磚那一角放大彈出。
-/// 卡是玻璃、最上面一排色塊（每塊一圈細框、選中的茄紫外圈）、下面一條粗縫，項目之間髮絲線、按住變灰底。後面輕輕霧掉
+/// 卡是玻璃、最上面一行目前的色名、一排色塊（每塊一圈細框、選中的茄紫外圈）、下面一條粗縫，項目之間髮絲線、按住變灰底。後面輕輕霧掉
 struct DirMenuView: View {
     @ObservedObject var model: DirModel
     let menu: DirModel.Menu
@@ -59,6 +59,14 @@ struct DirMenuView: View {
 
     private var card: some View {
         VStack(spacing: Tok.Space.zero) {
+            // 色塊那排上面寫這張的色名（2.2 第 5 項）：點別的色時跟著換。色塊本身會唸「已選」，這行不再唸一次
+            Text(ColorName.name(note.color))
+                .font(Tok.Font.footnote)
+                .foregroundColor(Tok.Col.textSecondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, Tok.Space.lg)
+                .padding(.top, Tok.Space.md)
+                .accessibilityHidden(true)
             HStack(spacing: Tok.Space.zero) {
                 ForEach(NoteColor.keys, id: \.self) { key in
                     Button { model.recolor(note.id, key) } label: { swatch(key) }
@@ -67,8 +75,8 @@ struct DirMenuView: View {
                         .accessibilityAddTraits(note.color == key ? .isSelected : [])
                 }
             }
-            // 每格高 44（下面 swatch 補的），上下各少 8：圓的位置、這排的總高都跟原本一樣
-            .padding(.vertical, Tok.Space.md - (Tok.Shape.hitMin - Tok.Shape.swatchDot) / 2)
+            // 每格高 44（下面 swatch 補的）：圓的上緣離色名 8、下緣離粗縫 12，跟原本圓到卡邊一樣
+            .padding(.bottom, Tok.Space.md - (Tok.Shape.hitMin - Tok.Shape.swatchDot) / 2)
             .padding(.horizontal, Tok.Space.lg)
             Tok.Col.menuSep.frame(height: Tok.Shape.menuGap)
             item(Words.glyphEdit, "character") {

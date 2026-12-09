@@ -116,8 +116,9 @@ extension DirModel {
     /// 選單接在那塊磚正下方，放不下就正上方，跟磚同一邊
     private func openMenu(_ hit: Hit) {
         let rows: CGFloat = 3
-        // 選單卡多高：一排色塊（上下內距）＋粗縫＋幾個項目
-        let height = Tok.Shape.swatchDot + Tok.Space.md * 2 + Tok.Shape.menuGap + Tok.Shape.menuRow * rows
+        // 選單卡多高：一行色名（2.2）＋一排色塊（上下內距）＋粗縫＋幾個項目
+        let swatches = Tok.Font.footnoteLine + Tok.Space.sm + Tok.Shape.swatchDot + Tok.Space.md * 2
+        let height = swatches + Tok.Shape.menuGap + Tok.Shape.menuRow * rows
         let below = hit.corner.y + metrics.tileHeight + Tok.Space.sm
         let roof = Tok.Shape.dirPeek + Tok.Shape.hitMin
         let fits = below + height <= screen.height - safeBottom - Tok.Space.lg
