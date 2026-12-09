@@ -150,6 +150,9 @@ enum Words {
     static let manageAll = "管理所有清單"
     static let searchAll = "搜尋"
     static let clearSearch = "清除搜尋"
+    static let endSearch = "結束搜尋"
+    static let foldLines = "收起"
+    static let searchNoneTip = "換個字試試，或到最近刪除找"
     static let closeDir = "收起目錄"
     static let doneEditing = "完成編輯"
     static let moveTo = "搬到…"
@@ -191,7 +194,30 @@ enum Words {
     }
 
     static func searchNone(_ text: String) -> String {
-        "找不到含「\(text)」的清單或行"
+        "找不到「\(text)」"
+    }
+
+    /// 搜尋結果頂端那行：「找到 7 行，在 3 張清單」；只有名字符合、一行都沒中的寫「找到 2 張清單」
+    static func searchFound(lines: Int, notes: Int) -> String {
+        lines == 0 ? "找到 \(notes) 張清單" : "找到 \(lines) 行，在 \(notes) 張清單"
+    }
+
+    /// 搜尋結果組頭右邊的灰字：「3 行」；名字符合的「名字符合・5 行」，一行都沒中的只寫「名字符合」
+    static func hitCount(lines: Int, title: Bool) -> String {
+        guard title else { return "\(lines) 行" }
+        return lines == 0 ? "名字符合" : "名字符合・\(lines) 行"
+    }
+
+    static func moreLines(_ count: Int) -> String {
+        "再看 \(count) 行"
+    }
+
+    static func moreVoice(_ note: String, _ count: Int) -> String {
+        "\(note)，再看 \(count) 行"
+    }
+
+    static func foldVoice(_ note: String) -> String {
+        "\(note)，收起"
     }
 
     static func searchNoneNote(_ text: String) -> String {
