@@ -37,6 +37,7 @@ enum Words {
     static let cantLockBody = "先到 iPhone 的「設定」打開 Face ID，或設一組手機密碼"
     static let gotIt = "知道了"
     static let lockedToast = "已上鎖"
+    static let lockedVoice = "已上鎖" // 切換清單、最近刪除那一列 VoiceOver 唸在名字後面
     static let lockedKeptCloud = "已上鎖。iCloud 雲碟裡還留著上鎖前的那一份"
     static let unlockedOff = "已解除上鎖"
     // iCloud（1.1 _layout、store）

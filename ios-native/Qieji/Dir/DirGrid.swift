@@ -87,6 +87,15 @@ struct DirBoard {
 enum DirCells {
     static let me = "@"
 
+    /// 目錄打開時停哪一頁：正在看的那張（在資料夾裡就是那個資料夾）所在的那頁。
+    /// 正在看的是記事本、刪掉了、或不在目錄裡，照舊第 1 頁（2.2，多米 12/09 定案）
+    static func openPage(_ current: Note?, pages: [[Seats.Entry]]) -> Int {
+        guard let current, !current.isText, !current.deleted else { return 0 }
+        return pages.firstIndex { page in
+            page.contains { entry in !entry.isHole && !entry.isBreak && entry.notes.contains { $0.id == current.id } }
+        } ?? 0
+    }
+
     /// 拖的那張（從資料夾拿起的是一張紙，目錄裡的可能是紙或資料夾）
     static func dragged(_ drag: DirDrag, list: [Seats.Entry], book: Notebook) -> Seats.Entry? {
         if drag.source == nil {

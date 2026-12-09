@@ -47,6 +47,7 @@ final class SwitchPanelView: UIView {
         var recent: [Note]
         var currentID: String?
         var full: Bool
+        var sameNames: Set<String> = [] // 有取名而且同名的（Labels.sameNames）：那幾列多一行小字
     }
 
     struct Actions {
@@ -273,8 +274,8 @@ final class SwitchPanelView: UIView {
         if content.full {
             addAction(Words.newPad, "doc.text") { [weak self] in self?.dismiss(then: self?.actions.newPad) }
         }
-        addGroup(Words.pinGroup, content.pinned, content.currentID)
-        addGroup(Words.recentGroup, content.recent, content.currentID)
+        addGroup(Words.pinGroup, content.pinned, content)
+        addGroup(Words.recentGroup, content.recent, content)
         addLine()
         addAction(Words.manageAll, "square.grid.2x2", more: true) { [weak self] in self?.dismiss(then: self?.actions.manage) }
         // 這次用不到的先藏著
@@ -319,7 +320,7 @@ final class SwitchPanelView: UIView {
         add(row, height: row.wantedHeight)
     }
 
-    private func addGroup(_ title: String, _ notes: [Note], _ currentID: String?) {
+    private func addGroup(_ title: String, _ notes: [Note], _ content: Content) {
         guard !notes.isEmpty else { return }
         addLine()
         let head = take(&spareHeads) { UILabel() }
@@ -330,7 +331,7 @@ final class SwitchPanelView: UIView {
         add(head, height: head.font.lineHeight.rounded(.up) + Tok.Space.xs * 2, inset: Tok.Space.gutter)
         for note in notes {
             let row = take(&spareRows) { SwitchRow() }
-            row.showNote(note, current: note.id == currentID)
+            row.showNote(note, current: note.id == content.currentID, sameNames: content.sameNames)
             row.run = { [weak self] in self?.pick(note.id) }
             rows[note.id] = row
             add(row, height: row.wantedHeight)

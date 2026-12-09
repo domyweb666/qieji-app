@@ -68,11 +68,14 @@ final class SwitchGlass: UIView {
     }
 }
 
-/// 一列：左邊小方磚（或圖示）、名字，右邊打勾（或箭頭）。按住底色變深
+/// 一列：左邊小方磚（或圖示）、名字，右邊打勾（或箭頭）。按住底色變深。
+/// 名字照 Labels.pick：沒取名的「未命名・」淡、後面第一行開頭深；上鎖的只寫「未命名」加鎖頭；
+/// 有名字但同名的，下面多一行小字寫第一行開頭，列從 48 長成 60（2.2 認紙）
 final class SwitchRow: UIControl {
     var run: () -> Void = {}
     private let icon = UIImageView()
     private let label = UILabel()
+    private let sub = UILabel() // 同名時第二行
     private let trail = UIImageView()
     private let tile = TileSquare(frame: CGRect(x: 0, y: 0, width: Tok.Shape.noteIcon, height: Tok.Shape.noteIcon))
     private var isNote = false
@@ -83,7 +86,10 @@ final class SwitchRow: UIControl {
         for part in [icon, trail] {
             part.contentMode = .center
         }
-        for part in [icon, tile, label, trail] as [UIView] {
+        label.lineBreakMode = .byTruncatingTail
+        sub.lineBreakMode = .byTruncatingTail
+        sub.isHidden = true
+        for part in [icon, tile, label, sub, trail] as [UIView] {
             part.isUserInteractionEnabled = false
             addSubview(part)
         }
@@ -98,7 +104,9 @@ final class SwitchRow: UIControl {
     }
 
     var wantedHeight: CGFloat {
-        max(Tok.Shape.menuRow, label.font.lineHeight.rounded(.up))
+        let one = label.font.lineHeight.rounded(.up)
+        guard !sub.isHidden else { return max(Tok.Shape.menuRow, one) }
+        return max(Tok.Shape.menuRowTall, one + Tok.Shape.subLineGap + sub.font.lineHeight.rounded(.up))
     }
 
     var current = false {
@@ -114,12 +122,20 @@ final class SwitchRow: UIControl {
         }
     }
 
-    func showNote(_ note: Note, current: Bool) {
+    func showNote(_ note: Note, current: Bool, sameNames: Set<String>) {
         isNote = true
         icon.isHidden = true
         tile.isHidden = false
         tile.face = TileFace(small: note)
-        words(Labels.label(note), Labels.trim(note.title).isEmpty ? Tok.Col.textSecondary : Tok.Col.textPrimary)
+        let pick = Labels.pick(note)
+        label.font = Tok.Font.styleUI(.body) // 每次開都照現在的系統字級
+        label.attributedText = SwitchRow.name(pick, font: label.font)
+        let second = Labels.subline(note, sameNames: sameNames)
+        sub.font = Tok.Font.styleUI(.footnote)
+        sub.textColor = UIColor(Tok.Col.textSecondary)
+        sub.text = second?.shown
+        sub.isHidden = second == nil
+        accessibilityLabel = [pick.spoken, second?.spoken ?? ""].filter { !$0.isEmpty }.joined(separator: "，")
         mark("checkmark", Tok.Font.styleUI(.headline), Tok.Col.accent)
         self.current = current
         setNeedsLayout()
@@ -133,6 +149,7 @@ final class SwitchRow: UIControl {
         icon.image = UIImage(systemName: symbol, withConfiguration: UIImage.SymbolConfiguration(font: Tok.Font.barIconUI))
         icon.tintColor = UIColor(Tok.Col.textPrimary)
         words(title, Tok.Col.textPrimary)
+        sub.isHidden = true
         if more {
             mark("chevron.right", Tok.Font.chevronUI, Tok.Col.textSecondary)
         }
@@ -146,6 +163,19 @@ final class SwitchRow: UIControl {
         label.text = text
         label.textColor = UIColor(color)
         accessibilityLabel = text
+    }
+
+    /// 名字：「未命名・」淡、第一行開頭深；有名字的整段深；上鎖的後面跟一個淡的鎖頭。放不下照 UILabel 截尾加「…」
+    static func name(_ pick: Labels.Pick, font: UIFont) -> NSAttributedString {
+        let dim = UIColor(Tok.Col.textSecondary), ink = UIColor(Tok.Col.textPrimary)
+        let out = NSMutableAttributedString(string: pick.lead, attributes: [.font: font, .foregroundColor: pick.untitled ? dim : ink])
+        out.append(NSAttributedString(string: pick.rest, attributes: [.font: font, .foregroundColor: ink]))
+        let config = UIImage.SymbolConfiguration(font: Tok.Font.styleUI(.footnote))
+        if pick.locked, let lock = UIImage(systemName: "lock.fill", withConfiguration: config) {
+            out.append(NSAttributedString(string: " ", attributes: [.font: font]))
+            out.append(NSAttributedString(attachment: NSTextAttachment(image: lock.withTintColor(dim, renderingMode: .alwaysOriginal))))
+        }
+        return out
     }
 
     private func mark(_ symbol: String, _ font: UIFont, _ color: Color) {
@@ -163,8 +193,16 @@ final class SwitchRow: UIControl {
         tile.frame = icon.frame
         let size = trail.image?.size ?? .zero
         trail.frame = CGRect(x: bounds.width - edge - size.width, y: middle - size.height / 2, width: size.width, height: size.height)
-        let left = edge + side + Tok.Space.md
-        label.frame = CGRect(x: left, y: 0, width: max(0, trail.frame.minX - Tok.Space.sm - left), height: bounds.height)
+        let left = edge + side + Tok.Space.md, wide = max(0, trail.frame.minX - Tok.Space.sm - left)
+        guard !sub.isHidden else {
+            label.frame = CGRect(x: left, y: 0, width: wide, height: bounds.height)
+            return
+        }
+        // 兩行：名字＋小字整塊置中
+        let one = label.font.lineHeight.rounded(.up), two = sub.font.lineHeight.rounded(.up)
+        let top = ((bounds.height - one - Tok.Shape.subLineGap - two) / 2).rounded()
+        label.frame = CGRect(x: left, y: top, width: wide, height: one)
+        sub.frame = CGRect(x: left, y: top + one + Tok.Shape.subLineGap, width: wide, height: two)
     }
 
     @objc private func onTap() {

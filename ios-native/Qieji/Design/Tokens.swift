@@ -271,6 +271,8 @@ enum Tok {
         static let hitMin: CGFloat = 44
         static let rowMin: CGFloat = 52
         static let menuRow: CGFloat = 48
+        static let menuRowTall: CGFloat = 60 // 切換清單同名的那列：多一行小字（2.2 認紙）
+        static let subLineGap: CGFloat = 1 // 那行小字跟名字之間
         static let menuW: CGFloat = 260 // 長按一行的選單卡寬
         static let switchMaxRatio: CGFloat = 0.7 // 切換清單最高佔螢幕幾成（清單多就在裡面捲）
         static let fab: CGFloat = 52 // barH：右下 ＋ 的直徑
