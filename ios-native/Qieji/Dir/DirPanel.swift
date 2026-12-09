@@ -295,6 +295,7 @@ struct DirPanel: View {
                         .background(Circle().fill(Tok.Col.page))
                 }
                 .accessibilityLabel(Words.newNote)
+                .bigPeek(Words.newNote, symbol: "plus")
             }
         }
         .padding(.horizontal, Tok.Space.gutter)

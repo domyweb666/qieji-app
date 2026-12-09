@@ -70,6 +70,7 @@ struct TrashPage: View {
                     PageBarIcon(symbol: "ellipsis")
                 }
                 .accessibilityLabel(Words.menu)
+                .bigPeek(Words.menu, symbol: "ellipsis")
             }
         }, content: {
             if total > 0 {
