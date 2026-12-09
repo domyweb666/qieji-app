@@ -322,25 +322,25 @@ struct NoteTile: View {
     let side: CGFloat
 
     var body: some View {
-        let colors = Tok.note(note.color)
+        let colors = Tok.note(note.color), small = side <= Tok.Shape.noteIcon // 22 點的字要 4.5:1（12/09）
         let shape = RoundedRectangle(cornerRadius: side * Tok.Shape.tileRadiusRatio)
         // 有封面圖的用圖（1.1 完整版）；上鎖的紙不露圖
         Group {
             if let photo = Covers.shared.image(note) {
                 Image(uiImage: photo).resizable().scaledToFill()
             } else {
-                shape.fill(colors.dot)
+                shape.fill(small ? colors.small : colors.dot)
                     .overlay(
                         Text(Labels.glyph(note))
                             .font(Tok.Font.glyph(side))
-                            .foregroundColor(colors.ink)
+                            .foregroundColor(small ? colors.smallInk : colors.ink)
                             .minimumScaleFactor(0.5)
                     )
             }
         }
         .frame(width: side, height: side)
         .clipShape(shape)
-        .overlay(shape.strokeBorder(colors.rule, lineWidth: Tok.Shape.borderCard))
+        .overlay(shape.strokeBorder(colors.edge, lineWidth: Tok.Shape.borderCard))
         .accessibilityHidden(true)
     }
 }

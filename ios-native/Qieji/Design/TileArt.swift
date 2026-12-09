@@ -89,8 +89,10 @@ final class TileSquare: UIView {
 
     private func drawPaper(_ face: TileFace, _ paper: TileFace.Paper) {
         let colors = Tok.note(paper.color), side = bounds.width
-        TileSquare.drawInside(paper, in: bounds, fontSide: side)
-        let ink = UIColor(colors.ink), pad = Tok.Space.xs
+        // 切換清單的 32 點小方磚：字要 4.5:1，深色值不夠的沿用淺色磚色（12/09）
+        let small = side <= Tok.Shape.noteIcon
+        TileSquare.drawInside(paper, in: bounds, fontSide: side, small: small)
+        let ink = UIColor(small ? colors.smallInk : colors.ink), pad = Tok.Space.xs
         if face.pinned, let pin = TileSquare.symbol("pin.fill", ink) {
             pin.draw(at: CGPoint(x: side - pad - pin.size.width, y: pad))
         }
@@ -98,7 +100,7 @@ final class TileSquare: UIView {
             lock.draw(at: CGPoint(x: pad, y: pad))
         }
         let edge = face.current ? Tok.Shape.borderSelected : Tok.Shape.borderCard
-        TileSquare.stroke(bounds, UIColor(face.current ? Tok.Col.accent : colors.rule), edge)
+        TileSquare.stroke(bounds, UIColor(face.current ? Tok.Col.accent : colors.edge), edge)
     }
 
     /// 資料夾磚裡一小塊多大。扣掉選中框的寬（1.1：正在看的紙在裡面時框變粗，小方塊不能被蓋到）
@@ -120,17 +122,17 @@ final class TileSquare: UIView {
                 x: pad + CGFloat(index % count) * (size + gap), y: pad + CGFloat(index / count) * (size + gap)
             )
             let rect = CGRect(origin: spot, size: CGSize(width: size, height: size))
-            TileSquare.drawInside(paper, in: rect, fontSide: size * Tok.Shape.folderMiniGlyph)
-            TileSquare.stroke(rect, UIColor(Tok.note(paper.color).rule), 1 / max(1, traitCollection.displayScale))
+            TileSquare.drawInside(paper, in: rect, fontSide: size * Tok.Shape.folderMiniGlyph, small: true)
+            TileSquare.stroke(rect, UIColor(Tok.note(paper.color).edge), 1 / max(1, traitCollection.displayScale))
         }
         TileSquare.stroke(
             bounds, UIColor(current ? Tok.Col.accent : Tok.Col.separator), current ? Tok.Shape.borderSelected : Tok.Shape.borderCard
         )
     }
 
-    /// 底色和正中間的字；有封面圖的用圖、不放字
-    private static func drawInside(_ paper: TileFace.Paper, in rect: CGRect, fontSide: CGFloat) {
-        let colors = Tok.note(paper.color)
+    /// 底色和正中間的字；有封面圖的用圖、不放字。small＝小方磚（字小，用小方磚那組顏色）
+    private static func drawInside(_ paper: TileFace.Paper, in rect: CGRect, fontSide: CGFloat, small: Bool) {
+        let colors = Tok.note(paper.color), fill = small ? colors.small : colors.dot, ink = small ? colors.smallInk : colors.ink
         let context = UIGraphicsGetCurrentContext()
         context?.saveGState()
         defer { context?.restoreGState() }
@@ -141,14 +143,14 @@ final class TileSquare: UIView {
             photo.draw(in: CGRect(x: rect.midX - size.width / 2, y: rect.midY - size.height / 2, width: size.width, height: size.height))
             return
         }
-        UIColor(colors.dot).setFill()
+        UIColor(fill).setFill()
         UIRectFill(rect)
         guard !paper.glyph.isEmpty else { return }
-        var text = word(paper.glyph, fontSide, colors.ink)
+        var text = word(paper.glyph, fontSide, ink)
         let size = text.size()
         if size.width > rect.width {
             // 放不下就縮，最多縮一半
-            text = word(paper.glyph, fontSide * max(Tok.Font.glyphShrink, rect.width / size.width), colors.ink)
+            text = word(paper.glyph, fontSide * max(Tok.Font.glyphShrink, rect.width / size.width), ink)
         }
         let box = text.size()
         text.draw(at: CGPoint(x: rect.midX - box.width / 2, y: rect.midY - box.height / 2))

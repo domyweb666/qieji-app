@@ -320,7 +320,7 @@ final class GripDotsView: UIView {
         let dot = Tok.Shape.gripDot, gap = Tok.Shape.gripDotGap
         let size = CGSize(width: dot * 2 + gap, height: dot * 3 + gap * 2)
         let left = (bounds.width - size.width) / 2, top = (bounds.height - size.height) / 2
-        UIColor(Tok.Col.textSecondary).withAlphaComponent(CGFloat(Tok.Shape.gripDotOpacity)).setFill()
+        UIColor(Tok.Col.grip).setFill() // 平常照舊；增加對比時拉到 3:1
         for col in 0 ..< 2 {
             for row in 0 ..< 3 {
                 let x = left + CGFloat(col) * (dot + gap), y = top + CGFloat(row) * (dot + gap)
