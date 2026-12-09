@@ -63,6 +63,7 @@ struct PaperHeader: View {
                         .frost(Circle(), interactive: true)
                 }
                 .accessibilityLabel(Words.menu)
+                .bigPeek(Words.menu, symbol: "ellipsis")
                 // 打字時 ⋯ 右邊多一顆茄紫 ✓（照 iOS 提醒事項），⋯ 用鍵盤的時鐘滑過去讓位
                 if showDone {
                     DoneButton(action: onDone).transition(.opacity)

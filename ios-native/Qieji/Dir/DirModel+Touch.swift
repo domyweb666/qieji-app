@@ -168,8 +168,14 @@ extension DirModel {
             return Words.folderVoice(folder.name, entry.notes.count)
         }
         guard let note = entry.note else { return "" }
+        return DirModel.noteVoice(note)
+    }
+
+    /// 一塊紙磚唸什麼：名字、上鎖的加「已上鎖」（2.2）、顏色、釘選的加「已釘選」
+    static func noteVoice(_ note: Note) -> String {
         let hue = NoteColor.names[note.color]?.hue ?? ""
-        return [Labels.label(note), hue, note.pinned ? Words.pinnedGroup : ""].filter { !$0.isEmpty }.joined(separator: "，")
+        let parts = [Labels.label(note), note.locked ? Words.lockedVoice : "", hue, note.pinned ? Words.pinnedGroup : ""]
+        return parts.filter { !$0.isEmpty }.joined(separator: "，")
     }
 
     /// 拖不了的人走這裡：改名字（1.1）、改磚上的字、放進／移出資料夾、刪除、往前往後移

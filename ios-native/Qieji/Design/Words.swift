@@ -64,6 +64,7 @@ enum Words {
     static let newNote = "新的一張"
     static let switchTitle = "切換清單"
     static let pinnedGroup = "已釘選"
+    static let lockedVoice = "已上鎖" // VoiceOver 唸目錄磚（2.2）
     static let pinGroup = "釘選"
     static let newPad = "新的記事本"
     static let closeSwitch = "收起切換清單"
@@ -290,8 +291,9 @@ enum Words {
     static let restorePurchase = "恢復購買"
     static let notNow = "先不用"
     static let unlockedToast = "已解鎖茄記完整版"
+    /// 付費頁底列那句（2.2：價格後面接「・」）
     static func priceOnce(_ price: String) -> String {
-        "\(price)，一次付清，不是訂閱"
+        "\(price)・一次付清，不是訂閱"
     }
 
     static func unlockWith(_ price: String) -> String {

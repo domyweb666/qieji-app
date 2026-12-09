@@ -57,15 +57,17 @@ struct LockedBody: View {
             Text(Words.lockedHere)
                 .font(Tok.Font.callout)
                 .foregroundColor(Tok.Col.textSecondary)
+            // 「打開」＝44 高的茄紫玻璃膠囊（2.2 HIG 補漏：奶油底在紙上只有 1.01–1.07:1，看不出能按）。
+            // 茄紫一個畫面只一次：上鎖時右下 ＋ 是藏起來的（PaperView.fabWanted 有 !lockedNow），這裡才能染
             Button(action: onOpen) {
                 Text(Words.openLocked)
                     .font(Tok.Font.headline)
-                    .foregroundColor(Tok.Col.textPrimary)
+                    .foregroundColor(Tok.Col.fabIcon)
                     .frame(minWidth: Tok.Shape.hitMin * 2, minHeight: Tok.Shape.hitMin)
                     .padding(.horizontal, Tok.Space.xl)
-                    .background(Capsule().fill(Tok.Col.surface))
+                    .frost(Capsule(), tint: Tok.Col.accent, interactive: true)
             }
-            .buttonStyle(PressDim())
+            .buttonStyle(FrostPress())
             .padding(.top, Tok.Space.sm)
             Spacer()
         }

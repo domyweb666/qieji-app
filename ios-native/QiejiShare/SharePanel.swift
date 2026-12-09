@@ -18,10 +18,10 @@ final class SharePanel: UIView, UITextViewDelegate {
     private let grab = UIView()
     private let note = UILabel()
     private let row = UIStackView()
-    private let cancel = SharePress(type: .custom)
+    private let cancel = ShareRound(type: .custom)
     private let target = ShareTargetButton(type: .custom)
     private let gap = UIView()
-    private let done = SharePress(type: .custom)
+    private let done = ShareRound(type: .custom)
 
     private var targets: [ShareTarget] = []
     private var picked = 0
@@ -222,11 +222,9 @@ final class SharePanel: UIView, UITextViewDelegate {
         note.numberOfLines = 0
         note.isHidden = true
         edge.backgroundColor = UIColor(Tok.Col.separator)
-        cancel.show(symbol: "xmark", weight: .regular, color: UIColor(Tok.Col.textSecondary))
-        cancel.accessibilityLabel = ShareWords.cancel
+        cancel.show(symbol: "xmark", weight: .regular, color: UIColor(Tok.Col.textSecondary), name: ShareWords.cancel)
         cancel.addAction(UIAction { [weak self] _ in self?.onCancel() }, for: .touchUpInside)
-        done.show(symbol: "checkmark", weight: .semibold, color: UIColor(Tok.Col.textPrimary))
-        done.accessibilityLabel = ShareWords.commit
+        done.show(symbol: "checkmark", weight: .semibold, color: UIColor(Tok.Col.textPrimary), name: ShareWords.commit)
         done.addAction(UIAction { [weak self] _ in self?.onCommit() }, for: .touchUpInside)
         done.isEnabled = false
         target.isHidden = true
@@ -315,10 +313,7 @@ final class SharePanel: UIView, UITextViewDelegate {
             chip.trailingAnchor.constraint(lessThanOrEqualTo: safe.trailingAnchor, constant: -Tok.Space.xl),
             chip.bottomAnchor.constraint(equalTo: edge.topAnchor, constant: -Tok.Space.sm),
             chip.heightAnchor.constraint(greaterThanOrEqualToConstant: Tok.Shape.hitMin),
-            cancel.widthAnchor.constraint(equalToConstant: Tok.Shape.menuRow),
-            cancel.heightAnchor.constraint(equalToConstant: Tok.Shape.menuRow),
-            done.widthAnchor.constraint(equalToConstant: Tok.Shape.menuRow),
-            done.heightAnchor.constraint(equalToConstant: Tok.Shape.menuRow),
+            // ✕、✓ 的大小由 ShareRound 自己給（44 的圓，跟著字級放大）
         ])
     }
 }
