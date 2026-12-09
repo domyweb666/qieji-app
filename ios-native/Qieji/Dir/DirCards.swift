@@ -67,7 +67,8 @@ struct DirMenuView: View {
                         .accessibilityAddTraits(note.color == key ? .isSelected : [])
                 }
             }
-            .padding(.vertical, Tok.Space.md)
+            // 每格高 44（下面 swatch 補的），上下各少 8：圓的位置、這排的總高都跟原本一樣
+            .padding(.vertical, Tok.Space.md - (Tok.Shape.hitMin - Tok.Shape.swatchDot) / 2)
             .padding(.horizontal, Tok.Space.lg)
             Tok.Col.menuSep.frame(height: Tok.Shape.menuGap)
             item(Words.glyphEdit, "character") {
@@ -88,7 +89,8 @@ struct DirMenuView: View {
             .padding(.leading, Tok.Space.lg)
     }
 
-    /// 一個色塊：裡面是紙的深色、一圈細框（白蘿蔔在玻璃上才看得出邊）；選中的外面再一圈茄紫
+    /// 一個色塊：裡面是紙的深色、一圈細框（白蘿蔔在玻璃上才看得出邊）；選中的外面再一圈茄紫。
+    /// 看得到的圓不變；點得到的範圍補滿整格（2.2 HIG 補漏）：高 44，寬是卡寬分九格（320 寬的卡約 32，九格排一排只放得下這麼寬）
     private func swatch(_ key: String) -> some View {
         let ring = Tok.Shape.borderSelected - Tok.Shape.borderCard
         return Circle()
@@ -97,7 +99,8 @@ struct DirMenuView: View {
             .padding(ring)
             .overlay(Circle().strokeBorder(note.color == key ? Tok.Col.accent : Color.clear, lineWidth: ring))
             .frame(width: Tok.Shape.swatchDot, height: Tok.Shape.swatchDot)
-            .frame(maxWidth: .infinity)
+            .frame(maxWidth: .infinity, minHeight: Tok.Shape.hitMin)
+            .contentShape(Rectangle())
     }
 
     private func item(_ title: String, _ symbol: String, danger: Bool = false, action: @escaping () -> Void) -> some View {

@@ -41,12 +41,66 @@ class SharePress: UIButton {
     private func fade() {
         alpha = isEnabled ? (isHighlighted ? Tok.Motion.pressDim : 1) : Tok.Motion.reducedDimFrom
     }
+}
 
-    /// 只有圖示的（✕、✓）
-    func show(symbol: String, weight: UIImage.SymbolWeight, color: UIColor) {
-        let size = UIImage.SymbolConfiguration(pointSize: Tok.Font.barCheckSize, weight: weight)
-        setImage(UIImage(systemName: symbol, withConfiguration: size), for: .normal)
+/// 只有圖示的圓鈕（✕、✓）：預設字級 44 的圓，圓和圖示都跟著字級放大、最多到 xxxLarge（2.2 HIG 補漏）。
+/// 字級放到最大那幾級時，按住會跳出放大的圖示和名字（放大內容檢視）
+final class ShareRound: SharePress {
+    private var symbol = ""
+    private var weight = UIImage.SymbolWeight.regular
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        backgroundColor = UIColor(Tok.Col.searchFill)
+        layer.cornerCurve = .continuous
+        for axis in [NSLayoutConstraint.Axis.horizontal, .vertical] {
+            setContentHuggingPriority(.required, for: axis)
+            setContentCompressionResistancePriority(.required, for: axis)
+        }
+        showsLargeContentViewer = true
+        scalesLargeContentImage = true
+        addInteraction(UILargeContentViewerInteraction())
+    }
+
+    @available(*, unavailable)
+    required init?(coder _: NSCoder) {
+        nil
+    }
+
+    /// name＝VoiceOver 唸的、放大內容檢視寫的
+    func show(symbol: String, weight: UIImage.SymbolWeight, color: UIColor, name: String) {
+        self.symbol = symbol
+        self.weight = weight
         tintColor = color
+        accessibilityLabel = name
+        largeContentTitle = name
+        largeContentImage = UIImage(systemName: symbol)
+        refreshSize()
+    }
+
+    override var intrinsicContentSize: CGSize {
+        let side = Tok.Shape.shareRoundSide(traitCollection)
+        return CGSize(width: side, height: side)
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        layer.cornerRadius = min(bounds.width, bounds.height) / 2
+    }
+
+    override func traitCollectionDidChange(_ previous: UITraitCollection?) {
+        super.traitCollectionDidChange(previous)
+        if previous?.preferredContentSizeCategory != traitCollection.preferredContentSizeCategory {
+            refreshSize()
+        }
+    }
+
+    private func refreshSize() {
+        guard !symbol.isEmpty else { return }
+        let point = Tok.Shape.shareScaled(Tok.Font.barCheckSize, traitCollection)
+        let size = UIImage.SymbolConfiguration(pointSize: point, weight: weight)
+        setImage(UIImage(systemName: symbol, withConfiguration: size), for: .normal)
+        invalidateIntrinsicContentSize()
     }
 }
 
@@ -97,7 +151,9 @@ final class ShareTargetButton: SharePress {
 
     /// many＝有別張可以換；big＝字級放到最大那幾級，名字可以換行
     func show(_ target: ShareTarget?, many: Bool, big: Bool, traits: UITraitCollection) {
-        tile.image = target.map { ShareTile.image($0, traits) }
+        // 小方磚跟著字級放大，最多到 xxxLarge（2.2 HIG 補漏）
+        let side = Tok.Shape.shareScaled(Tok.Shape.shareTile, traits)
+        tile.image = target.map { ShareTile.image($0, traits, side: side) }
         tile.isHidden = target == nil
         name.text = ShareWords.into(target?.title)
         name.numberOfLines = big ? Tok.Shape.shareNameLines : 1
@@ -113,8 +169,9 @@ final class ShareTargetButton: SharePress {
 
 /// 小方磚。樣子照 TileArt.drawPaper；那份要用到紙的內容，編不進擴充
 enum ShareTile {
-    static func image(_ target: ShareTarget, _ traits: UITraitCollection) -> UIImage {
-        let side = Tok.Shape.shareTile, colors = Tok.note(target.color)
+    /// side＝邊長；選單裡的照原本 26
+    static func image(_ target: ShareTarget, _ traits: UITraitCollection, side: CGFloat = Tok.Shape.shareTile) -> UIImage {
+        let colors = Tok.note(target.color)
         let rect = CGRect(x: 0, y: 0, width: side, height: side)
         let round = side * Tok.Shape.tileRadiusRatio, edge = Tok.Shape.borderCard
         let image = UIGraphicsImageRenderer(bounds: rect, format: UIGraphicsImageRendererFormat(for: traits)).image { context in

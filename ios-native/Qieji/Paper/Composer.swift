@@ -460,6 +460,7 @@ struct PlusButton: View {
                 }
                 .buttonStyle(FrostPress())
                 .accessibilityLabel(Words.addLine)
+                .bigPeek(Words.addLine, symbol: "plus")
                 .transition(.opacity)
             }
         }

@@ -42,5 +42,6 @@ struct DoneButton: View {
         }
         .buttonStyle(FrostPress())
         .accessibilityLabel(Words.doneKeyboard)
+        .bigPeek(Words.doneKeyboard, symbol: "checkmark")
     }
 }

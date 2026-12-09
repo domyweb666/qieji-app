@@ -48,6 +48,7 @@ struct PageScaffold<Content: View, Trailing: View>: View {
             }
             .buttonStyle(FrostPress())
             .accessibilityLabel(Words.back)
+            .bigPeek(Words.back, symbol: "chevron.left")
             Spacer(minLength: Tok.Space.sm)
             trailing()
         }

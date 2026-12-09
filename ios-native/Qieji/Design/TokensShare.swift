@@ -7,6 +7,19 @@ extension Tok.Shape {
     static let shareTop: CGFloat = 44 // 字離面板頂端多遠
     static let shareTile: CGFloat = 26 // 「放進 X」前面的小方磚
     static let shareNameLines = 2 // 字級放到最大那幾級時，「放進 X」最多佔幾行
+    static let shareRound: CGFloat = 44 // ✕、✓ 的圓（預設字級時的直徑；2.2 HIG 補漏）
+
+    /// 跟著系統字級放大，最多放到 xxxLarge 那一級（✕、✓ 的圓與圖示、「放進 X」前面的小方磚）
+    static func shareScaled(_ value: CGFloat, _ traits: UITraitCollection) -> CGFloat {
+        let metrics = UIFontMetrics(forTextStyle: .body)
+        let cap = UITraitCollection(preferredContentSizeCategory: .extraExtraExtraLarge)
+        return min(metrics.scaledValue(for: value, compatibleWith: traits), metrics.scaledValue(for: value, compatibleWith: cap))
+    }
+
+    /// ✕、✓ 的圓有多大：跟著字級放大到 xxxLarge 為止，字調小也不小於 44
+    static func shareRoundSide(_ traits: UITraitCollection) -> CGFloat {
+        max(shareRound, shareScaled(shareRound, traits))
+    }
 }
 
 extension Tok.Motion {

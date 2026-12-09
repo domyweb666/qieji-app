@@ -3,12 +3,14 @@ import SwiftUI
 /// 「茄記完整版」付費頁（照 1.1 full.tsx）：從下面升起、一次展開到全高、往下拉可以關。
 /// 從哪裡來：設定那列、沒買時的 iCloud 開關、鎖住的小工具與控制中心「記一行」（qieji://full）。付完或關掉都回原本的地方。
 /// 七種狀態：平常／讀不到價格／購買中／買好了／付款失敗／使用者取消（安靜）／恢復找不到。訊息寫在按鈕上面那一行，不另外跳框。
+/// 2.2：價格那句、購買鈕、恢復購買／先不用釘在底部玻璃列（safeAreaInset），功能清單在上面捲；高度照舊全高、不放插圖。
 /// 不做：倒數、限時、晚出現的關閉鍵、預先選好、羞辱式拒絕。價格用 App Store 傳回來的字，不寫死。
 struct FullView: View {
     @ObservedObject var shop: Purchases
     @ObservedObject var store: Store
     let close: () -> Void
     @State private var message = ""
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     private struct Feat {
         let icon: String
@@ -40,6 +42,7 @@ struct FullView: View {
                     }
                     .buttonStyle(FrostPress())
                     .accessibilityLabel(Words.close)
+                    .bigPeek(Words.close, symbol: "xmark")
                     Spacer()
                     Text(Words.fullName)
                         .font(Tok.Font.headline)
@@ -48,10 +51,9 @@ struct FullView: View {
                     Spacer()
                     Color.clear.frame(width: Tok.Shape.hitMin, height: Tok.Shape.hitMin)
                 }
-                Text(priceLine)
-                    .font(Tok.Font.callout)
-                    .foregroundColor(Tok.Col.textSecondary)
-                    .padding(.top, Tok.Space.xs)
+                if big {
+                    priceText.padding(.top, Tok.Space.xs)
+                }
                 VStack(alignment: .leading, spacing: Tok.Space.md) {
                     ForEach(FullView.feats, id: \.name) { feat in
                         HStack(spacing: Tok.Space.md) {
@@ -74,38 +76,74 @@ struct FullView: View {
                     .foregroundColor(Tok.Col.textSecondary)
                     .multilineTextAlignment(.center)
                     .padding(.top, Tok.Space.lg)
-                if !message.isEmpty {
-                    Text(message)
-                        .font(Tok.Font.callout)
-                        .foregroundColor(Tok.Col.textPrimary)
-                        .multilineTextAlignment(.center)
-                        .padding(.top, Tok.Space.lg)
-                        .accessibilityAddTraits(.updatesFrequently)
+                if big, !shop.full {
+                    restoreButton.padding(.top, Tok.Space.lg)
                 }
-                actions
             }
             .padding(.horizontal, Tok.Space.gutter)
             .padding(.top, Tok.Space.lg)
             .padding(.bottom, Tok.Space.lg)
         }
         .background(Tok.Col.surface.ignoresSafeArea())
+        .safeAreaInset(edge: .bottom, spacing: Tok.Space.zero) { bar }
         .onAppear { shop.loadPrice() }
+    }
+
+    /// 字級放到最大那幾級：底列只留兩顆鈕（按鈕優先），價格那句和「恢復購買」回到上面捲的內容裡，底列才不會吃掉半個畫面
+    private var big: Bool {
+        typeSize.isAccessibilitySize
+    }
+
+    /// 釘在底部的玻璃列（2.2 HIG 補漏）：價格那句、茄紫購買鈕、恢復購買／先不用。功能清單在上面捲，大字級也不用捲就按得到
+    private var bar: some View {
+        VStack(spacing: Tok.Space.sm) {
+            if !message.isEmpty {
+                Text(message)
+                    .font(Tok.Font.callout)
+                    .foregroundColor(Tok.Col.textPrimary)
+                    .multilineTextAlignment(.center)
+                    .accessibilityAddTraits(.updatesFrequently)
+            }
+            if !big {
+                priceText
+            }
+            actions
+        }
+        .padding(.horizontal, Tok.Space.gutter)
+        .padding(.top, Tok.Space.md)
+        .padding(.bottom, Tok.Space.sm)
+        .frame(maxWidth: .infinity)
+        .background(Color.clear.frost(Rectangle()).ignoresSafeArea(edges: .bottom))
+    }
+
+    private var priceText: some View {
+        Text(FullCopy.priceLine(full: shop.full, price: shop.price, failed: shop.priceFailed))
+            .font(Tok.Font.callout)
+            .foregroundColor(Tok.Col.textSecondary)
+            .multilineTextAlignment(.center)
     }
 
     @ViewBuilder private var actions: some View {
         if shop.full {
             bigButton(Words.done, action: close)
         } else {
-            bigButton(buyLabel) { Task { await buy() } }
+            bigButton(FullCopy.buyLabel(busy: shop.busy, price: shop.price, failed: shop.priceFailed)) { Task { await buy() } }
                 .disabled(shop.busy)
                 .opacity(shop.busy ? Tok.Motion.pressDim : 1)
-            HStack(spacing: Tok.Space.zero) {
-                plainButton(Words.restorePurchase) { Task { await restore() } }
-                    .disabled(shop.busy)
+            if big {
                 plainButton(Words.notNow, action: close)
+            } else {
+                HStack(spacing: Tok.Space.zero) {
+                    restoreButton
+                    plainButton(Words.notNow, action: close)
+                }
             }
-            .padding(.top, Tok.Space.sm)
         }
+    }
+
+    private var restoreButton: some View {
+        plainButton(Words.restorePurchase) { Task { await restore() } }
+            .disabled(shop.busy)
     }
 
     private func bigButton(_ label: String, action: @escaping () -> Void) -> some View {
@@ -119,7 +157,6 @@ struct FullView: View {
                 .background(RoundedRectangle(cornerRadius: Tok.Shape.radiusMd).fill(Tok.Col.accent))
         }
         .buttonStyle(PressDim())
-        .padding(.top, Tok.Space.lg)
     }
 
     private func plainButton(_ label: String, action: @escaping () -> Void) -> some View {
@@ -130,26 +167,6 @@ struct FullView: View {
                 .frame(maxWidth: .infinity, minHeight: Tok.Shape.hitMin)
         }
         .buttonStyle(PressDim())
-    }
-
-    private var priceLine: String {
-        if shop.full {
-            return Words.unlocked
-        }
-        if let price = shop.price {
-            return Words.priceOnce(price)
-        }
-        return shop.priceFailed ? Words.noPrice : " "
-    }
-
-    private var buyLabel: String {
-        if shop.busy {
-            return Words.connecting
-        }
-        if let price = shop.price {
-            return Words.unlockWith(price)
-        }
-        return shop.priceFailed ? Words.tryAgain : Words.readingPrice
     }
 
     private func buy() async {
@@ -195,5 +212,28 @@ struct FullView: View {
         case .offline:
             message = "連不上 App Store，等一下再試一次"
         }
+    }
+}
+
+/// 付費頁上的價格那句、購買鈕上的字。價格一定用 App Store 傳回來的字（Purchases.price＝product.displayPrice），沒拿到才用備用字
+enum FullCopy {
+    static func priceLine(full: Bool, price: String?, failed: Bool) -> String {
+        if full {
+            return Words.unlocked
+        }
+        if let price {
+            return Words.priceOnce(price)
+        }
+        return failed ? Words.noPrice : " " // 還在讀：先佔一行，讀到了不會往下推
+    }
+
+    static func buyLabel(busy: Bool, price: String?, failed: Bool) -> String {
+        if busy {
+            return Words.connecting
+        }
+        if let price {
+            return Words.unlockWith(price)
+        }
+        return failed ? Words.tryAgain : Words.readingPrice
     }
 }

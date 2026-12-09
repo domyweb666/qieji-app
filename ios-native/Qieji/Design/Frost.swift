@@ -79,3 +79,13 @@ struct PressDim: ButtonStyle {
         configuration.label.opacity(configuration.isPressed ? Tok.Motion.pressDim : 1)
     }
 }
+
+extension View {
+    /// 固定大小的圓鈕（⋯、返回、＋、✓、✕）：字級放到最大那幾級時，按住跳出放大的圖示和名字（放大內容檢視，2.2 HIG 補漏）。
+    /// 不改鈕的大小和位置
+    func bigPeek(_ name: String, symbol: String) -> some View {
+        accessibilityShowsLargeContentViewer {
+            Label(name, systemImage: symbol)
+        }
+    }
+}
