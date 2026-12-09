@@ -28,13 +28,13 @@ extension DirModel {
         }
     }
 
-    /// 搜尋結果：同一個字、資料沒變就用上次算好的（打一個字畫面會問好幾次）
+    /// 搜尋結果：名字符合的排前面（SearchShelf.order）。同一個字、資料沒變就用上次算好的（打一個字畫面會問好幾次）
     func searchHits() -> [Seats.LineHit] {
         let book = store.book
         if let seen = searchSeen, seen.query == query, seen.book == book {
             return seen.hits
         }
-        let hits = Seats.searchLines(book, query: query)
+        let hits = SearchShelf.order(Seats.searchLines(book, query: query))
         searchSeen = DirSearchSeen(query: query, book: book, hits: hits)
         return hits
     }

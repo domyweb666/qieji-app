@@ -72,7 +72,12 @@ final class DirModel: ObservableObject {
     @Published var moveLine: String? // 搬行模式：要搬的那一行
 
     // 目錄
-    @Published var query = ""
+
+    @Published var query = "" { // 搜尋的字（選好字的；框裡正在打的在 searchBox.typed）
+        didSet { searchBox.typed = query }
+    }
+
+    let searchBox = DirSearchBox()
     @Published var page = 0
     @Published var editing = false // 抖動中
     /// 目錄現在畫的樣子：排列和拖曳綁成一份，一次換。分兩次換的話中間會多畫一格「資料已經改了、拖曳還沒結束」，
@@ -283,10 +288,6 @@ final class DirModel: ObservableObject {
             .first { $0.isKeyWindow }
     }
 
-    func endKeyboard() {
-        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
-    }
-
     /// 打開目錄。move＝搬行模式要搬的那一行；spot＝回到原本那一頁、那個資料夾（沒講就停在正在看的那張所在頁，見 DirCells.openPage）
     func open(move: String? = nil, at spot: Origin? = nil) {
         guard !shown else { return }
@@ -296,7 +297,7 @@ final class DirModel: ObservableObject {
         measure()
         moveLine = move
         moveHeld = movingItem
-        query = ""
+        query = backQuery(move: move) // 從搜尋結果點進這張的：帶回那次的字（DirModel+Search）
         page = 0
         editing = false
         openFolder = nil

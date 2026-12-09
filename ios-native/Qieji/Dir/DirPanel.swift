@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// 目錄面板掛在紙的上面。只有這一層看著目錄的狀態，紙不會跟著目錄每一格重畫；根畫面重畫時這裡也不跟著重做。
 /// 打開 app 之後趁閒著分幾次做好、藏在螢幕外面，之後打開只要滑上來（第一次掛上去系統要查一大堆型別，一次做完會卡 100 多毫秒）
@@ -46,11 +47,16 @@ struct DirPanel: View {
         pinned
             .ignoresSafeArea()
             .allowsHitTesting(model.isOpen)
-            // 本來就在第一頁不再設一次（設一次整個目錄、搜尋結果就多算一次）。搜尋時格子藏著沒拆，跟著回到第一頁
-            .onChange(of: model.query) { _ in
-                guard model.page != 0 else { return }
-                model.page = 0
-                model.gridTouch.scroll(toPage: 0, animated: false)
+            .onChange(of: model.query) { _ in searchChanged() }
+            // 打開、收起都從鍵盤收著開始：從搜尋結果點進紙、再開目錄時，鍵盤不自己升起
+            .onChange(of: model.shown) { _ in searchFocused = false }
+            .onChange(of: searchFocused) { focused in
+                guard focused, model.searchBox.selectOnFocus else { return }
+                model.searchBox.selectOnFocus = false
+                // 帶回來的字全選，一打字就換掉。等這一輪點下去放好游標之後再選，不然會被游標蓋掉
+                DispatchQueue.main.async {
+                    UIApplication.shared.sendAction(#selector(UIResponder.selectAll(_:)), to: nil, from: nil, for: nil)
+                }
             }
             .alert(deleteTitle, isPresented: flag(\.askDelete)) {
                 Button(Words.delete, role: .destructive) {
@@ -101,6 +107,22 @@ struct DirPanel: View {
                     .modifier(DirSlideMove(slide: model.slide, travel: model.travel))
             }
         }
+    }
+
+    /// 搜尋的字變了。字清空時鍵盤也收（搬行模式照舊）；
+    /// 結束搜尋回到磚格時停回正在看的那張所在頁。搜尋中格子藏著沒拆，跟著回到第一頁（本來就在第一頁不再設一次：設一次整個目錄、搜尋結果就多算一次）
+    private func searchChanged() {
+        let plain = model.movingItem == nil
+        if plain, model.query.isEmpty, searchFocused {
+            searchFocused = false
+        }
+        if plain, model.isOpen, !model.searching {
+            model.seekOpenPage()
+            return
+        }
+        guard model.page != 0 else { return }
+        model.page = 0
+        model.gridTouch.scroll(toPage: 0, animated: false)
     }
 
     /// 「有值＝開著」的那種狀態，換成提示框要的開關
@@ -203,7 +225,7 @@ struct DirPanel: View {
             .accessibilityAction { model.tapOut() }
     }
 
-    /// 搜尋列＋新的一張；抖動中右邊那顆換成「完成」
+    /// 搜尋列＋新的一張；抖動中右邊那顆換成「完成」，搜尋中（框有焦點或有字）換成 ×（搬行模式照舊）
     private var topBar: some View {
         let hint = model.movingItem == nil ? Words.searchAll : Words.search
         return HStack(spacing: Tok.Space.md) {
@@ -212,14 +234,14 @@ struct DirPanel: View {
                     .font(Tok.Font.body)
                     .foregroundColor(Tok.Col.textSecondary)
                 // 提示字深紫 70%；清除鈕只在打字中出現（1.1 placeholderTextColor、clearButtonMode while-editing）
-                TextField(text: $model.query, prompt: Text(hint).foregroundColor(Tok.Col.textMuted)) { Text(hint) }
+                TextField(text: typing, prompt: Text(hint).foregroundColor(Tok.Col.textMuted)) { Text(hint) }
                     .font(Tok.Font.body)
                     .foregroundColor(Tok.Col.textPrimary)
                     .submitLabel(.search)
                     .autocorrectionDisabled()
                     .focused($searchFocused)
                     .disabled(model.editing)
-                if searchFocused, !model.query.isEmpty {
+                if searchFocused, !model.query.isEmpty, model.movingItem != nil {
                     Button { model.query = "" } label: {
                         Image(systemName: "xmark.circle.fill")
                             .font(Tok.Font.body)
@@ -241,6 +263,20 @@ struct DirPanel: View {
                         .frame(height: Tok.Shape.hitMin)
                         .background(Capsule().fill(Tok.Col.page))
                 }
+            } else if ending {
+                Button {
+                    searchFocused = false
+                    model.endSearch()
+                } label: {
+                    Image(systemName: "xmark")
+                        .font(Tok.Font.barIcon)
+                        .foregroundColor(Tok.Col.textPrimary)
+                        .frame(width: Tok.Shape.hitMin, height: Tok.Shape.hitMin)
+                        .frost(Circle(), interactive: true)
+                }
+                .buttonStyle(FrostPress())
+                .accessibilityLabel(Words.endSearch)
+                .bigPeek(Words.endSearch, symbol: "xmark")
             } else {
                 Button { model.add() } label: {
                     Image(systemName: "plus")
@@ -254,6 +290,16 @@ struct DirPanel: View {
         }
         .padding(.horizontal, Tok.Space.gutter)
         .padding(.bottom, Tok.Space.sm)
+    }
+
+    /// 右邊那顆換成 ×：框有焦點、或框裡有字（帶回來的字、捲結果收了鍵盤）。搬行模式照舊是「搬到新的一張」
+    private var ending: Bool {
+        model.movingItem == nil && (searchFocused || !model.query.isEmpty)
+    }
+
+    /// 框裡的字：注音還沒選字時跟結果用的字不一樣（DirModel+Search）
+    private var typing: Binding<String> {
+        Binding(get: { model.searchBox.typed }, set: { model.searchTyped($0) })
     }
 
     @ViewBuilder private var moveHead: some View {
