@@ -61,7 +61,7 @@ extension DirModel {
 /// 現在接鍵盤的那一格是不是還在組字（注音打了、還沒選字）。系統沒有直接問「誰在接鍵盤」的方法：
 /// 送一個動作給「現在接鍵盤的那一個」，讓它自己報到
 enum Typing {
-    private static weak var answered: UIResponder?
+    private static var answered: UIResponder? // 問完馬上放掉
 
     static var composing: Bool {
         answered = nil

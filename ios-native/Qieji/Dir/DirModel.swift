@@ -72,6 +72,7 @@ final class DirModel: ObservableObject {
     @Published var moveLine: String? // 搬行模式：要搬的那一行
 
     // 目錄
+
     @Published var query = "" { // 搜尋的字（選好字的；框裡正在打的在 searchBox.typed）
         didSet { searchBox.typed = query }
     }
