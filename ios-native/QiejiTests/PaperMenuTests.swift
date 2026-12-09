@@ -101,7 +101,7 @@ final class PaperMenuTests: XCTestCase {
     }
 
     func testColorDotIsOriginalTwelvePoints() {
-        let image = ColorDot.image("white", dark: false)
+        let image = MenuDot.image("white", dark: false)
         XCTAssertEqual(image.size, CGSize(width: Tok.Shape.menuDot, height: Tok.Shape.menuDot))
         XCTAssertEqual(image.renderingMode, .alwaysOriginal)
     }

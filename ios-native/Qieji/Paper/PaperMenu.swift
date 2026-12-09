@@ -167,7 +167,7 @@ struct PaperMenu: View {
 
     /// 色點用畫好的原色圖：系統選單會把一般圖示染成同一個顏色
     private func dot(_ key: String) -> some View {
-        Image(uiImage: ColorDot.image(key, dark: scheme == .dark)).renderingMode(.original)
+        Image(uiImage: MenuDot.image(key, dark: scheme == .dark)).renderingMode(.original)
     }
 
     /// 字的大小、紙張材質（2026-11-27 從設定頁搬來，多米：一調就看得到，放設定要一直切換畫面）。
@@ -225,7 +225,7 @@ enum ColorName {
 }
 
 /// 選單裡的小色點：先畫成圖、標成原色，系統才不會把它染成跟其他圖示同一色。外面一圈細框，白蘿蔔在玻璃上才看得出邊
-enum ColorDot {
+enum MenuDot {
     static func image(_ key: String, dark: Bool) -> UIImage {
         let side = Tok.Shape.menuDot, line = Tok.Shape.borderCard
         let traits = UITraitCollection(userInterfaceStyle: dark ? .dark : .light)
