@@ -125,6 +125,7 @@ final class LineRowView: UIView {
             card.backgroundColor = look.paper
             rule.backgroundColor = look.rule
             skin.use(look.grain)
+            field.textContainerInset = UIEdgeInsets(top: look.pad, left: 0, bottom: look.pad, right: 0)
         }
         pitch.look = look
         let attrs = look.attributes(done: item.done)
@@ -293,8 +294,10 @@ final class LinePitch: NSObject, NSLayoutManagerDelegate {
         guard let look else { return false }
         rect.pointee.size.height = look.lineHeight
         used.pointee.size.height = look.lineHeight
-        // 字貼著每一行的底部（1.1 的輸入框就是這樣）
-        baselineOffset.pointee = look.lineHeight + look.font.descender
+        // 行高比字高多出來的上下各一半，字在每一行正中。
+        // 以前照 1.1 貼著行底，多的全在字上面，字偏下約 3 點（2026-12-09 量模擬器截圖：上 20 下 14）
+        let font = look.font
+        baselineOffset.pointee = (look.lineHeight - font.ascender + font.descender) / 2 + font.ascender
         return true
     }
 }

@@ -36,9 +36,15 @@ struct LineLook: Equatable {
         (size * scale * Tok.Font.lineHeightRatio).rounded()
     }
 
-    /// 一行字的高（上下各留 12）；最少 52
+    /// 字上下各留多少：單行剛好撐到最矮 52（標準字級 13），字級大了就是 12。
+    /// 只看字級、不看幾行，打到第二行時第一行的字不會動（以前固定 12，單行多出的 2 點全掉在字下面）
+    var pad: CGFloat {
+        max(Tok.Space.md, (Tok.Shape.rowMin - lineHeight) / 2)
+    }
+
+    /// 一行字的高；最少 52
     var rowMin: CGFloat {
-        max(Tok.Shape.rowMin, lineHeight + Tok.Space.md * 2)
+        lineHeight + pad * 2
     }
 
     /// 字的樣子。劃掉的行加刪除線、變淡
@@ -87,7 +93,7 @@ enum LineMeasure {
         if let hit = cache.object(forKey: key) {
             return CGFloat(hit.doubleValue)
         }
-        let tall = max(look.rowMin, CGFloat(lines(text, room, look)) * look.lineHeight + Tok.Space.md * 2) + Tok.Shape.borderCard
+        let tall = max(look.rowMin, CGFloat(lines(text, room, look)) * look.lineHeight + look.pad * 2) + Tok.Shape.borderCard
         cache.setObject(NSNumber(value: Double(tall)), forKey: key)
         return tall
     }
@@ -100,7 +106,7 @@ enum LineMeasure {
         }
         let per = max(1, Int(room / (look.size * look.scale)))
         let count = text.components(separatedBy: "\n").reduce(0) { $0 + max(1, (($1 as NSString).length + per - 1) / per) }
-        return max(look.rowMin, CGFloat(count) * look.lineHeight + Tok.Space.md * 2) + Tok.Shape.borderCard
+        return max(look.rowMin, CGFloat(count) * look.lineHeight + look.pad * 2) + Tok.Shape.borderCard
     }
 
     private static func fits(_ text: String, _ room: CGFloat, _ look: LineLook) -> Bool {
