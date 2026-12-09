@@ -57,18 +57,74 @@ enum Labels {
         return count > 1 ? "只能打一個字，現在有 \(count) 個" : nil
     }
 
-    /// 要在選單裡分出是哪張：沒名字的寫「未命名・」＋第一行開頭
+    /// 要在選單裡分出是哪張：沒名字的寫「未命名・」＋第一行開頭；上鎖的只寫「未命名」，不露第一行
     static func pickLabel(_ note: Note) -> String {
-        let name = trim(note.title)
-        if !name.isEmpty {
-            return name
+        pick(note).text
+    }
+
+    /// 選單裡一張紙的名字，拆成畫的時候要分開上色的兩段（2.2 認紙，多米 12/09 定案）
+    struct Pick: Equatable {
+        var lead: String // 名字；沒取名是「未命名・」或「未命名」，畫淡色（textSecondary）
+        var rest = "" // 沒取名時第一行的開頭（前 8 個字，多的加「…」），畫深色（textPrimary）
+        var restSpoken = "" // 同一段給 VoiceOver 唸的：不唸「…」
+        var untitled = false
+        var locked = false
+
+        var text: String {
+            lead + rest
         }
+
+        /// VoiceOver：跟畫面一樣的字，中間停一下（「未命名，買牛奶跟雞蛋」；上鎖「未命名，已上鎖」）
+        var spoken: String {
+            let name = untitled && !restSpoken.isEmpty ? Words.untitled : lead
+            return [name, restSpoken, locked ? Words.lockedVoice : ""].filter { !$0.isEmpty }.joined(separator: "，")
+        }
+    }
+
+    /// 第一行開頭最多幾個字
+    static let peekCount = 8
+
+    /// 第一行（沒字的行跳過）的開頭：前 8 個字、多的加「…」；spoken 是沒加「…」的那段。整張沒字回 nil
+    static func peek(_ note: Note) -> (shown: String, spoken: String)? {
         let lines = note.isText ? note.body.components(separatedBy: "\n") : note.items.map(\.text)
-        guard let first = lines.map(trim).first(where: { !$0.isEmpty }) else { return Words.untitled }
+        guard let first = lines.map(trim).first(where: { !$0.isEmpty }) else { return nil }
         let chars = Array(first.unicodeScalars)
         var head = String.UnicodeScalarView()
-        head.append(contentsOf: chars.prefix(8))
-        return "未命名・\(String(head))\(chars.count > 8 ? "…" : "")"
+        head.append(contentsOf: chars.prefix(peekCount))
+        let spoken = String(head)
+        return (spoken + (chars.count > peekCount ? "…" : ""), spoken)
+    }
+
+    static func pick(_ note: Note) -> Pick {
+        let name = trim(note.title)
+        if !name.isEmpty {
+            return Pick(lead: name, locked: note.locked)
+        }
+        // 上鎖的不露字：跟沒字的紙一樣只寫「未命名」
+        guard !note.locked, let head = peek(note) else {
+            return Pick(lead: Words.untitled, untitled: true, locked: note.locked)
+        }
+        return Pick(lead: "\(Words.untitled)・", rest: head.shown, restSpoken: head.spoken, untitled: true)
+    }
+
+    /// 有取名、而且同名的不只一張（刪掉的不算）：回傳這些名字
+    static func sameNames(_ notes: [Note]) -> Set<String> {
+        var seen: Set<String> = [], twice: Set<String> = []
+        for note in notes where !note.deleted {
+            let name = trim(note.title)
+            guard !name.isEmpty else { continue }
+            if !seen.insert(name).inserted {
+                twice.insert(name)
+            }
+        }
+        return twice
+    }
+
+    /// 切換清單同名的那幾列下面那行小字：第一行開頭。不同名、上鎖、整張沒字都回 nil（只有一行）
+    static func subline(_ note: Note, sameNames: Set<String>) -> (shown: String, spoken: String)? {
+        let name = trim(note.title)
+        guard !name.isEmpty, !note.locked, sameNames.contains(name) else { return nil }
+        return peek(note)
     }
 
     static func isEmpty(_ note: Note) -> Bool {

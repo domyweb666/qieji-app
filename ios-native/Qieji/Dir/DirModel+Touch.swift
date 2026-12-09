@@ -163,6 +163,18 @@ extension DirModel {
 
     // MARK: VoiceOver
 
+    /// VoiceOver 的「改名字」（1.1）：目錄收起、換到那張，清單名變成可以打字
+    func renameNote(_ id: String) {
+        markOrigin(id)
+        close { [weak self] in
+            guard let self else { return }
+            if store.currentID != id {
+                store.open(id)
+            }
+            store.requestRename(id)
+        }
+    }
+
     func voiceLabel(_ entry: Seats.Entry) -> String {
         if let folder = entry.folder {
             return Words.folderVoice(folder.name, entry.notes.count)

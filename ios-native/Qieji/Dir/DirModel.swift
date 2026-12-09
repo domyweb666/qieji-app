@@ -287,7 +287,7 @@ final class DirModel: ObservableObject {
         UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
     }
 
-    /// 打開目錄。move＝搬行模式要搬的那一行；spot＝回到原本那一頁、那個資料夾（沒講就是第一頁）
+    /// 打開目錄。move＝搬行模式要搬的那一行；spot＝回到原本那一頁、那個資料夾（沒講就停在正在看的那張所在頁，見 DirCells.openPage）
     func open(move: String? = nil, at spot: Origin? = nil) {
         guard !shown else { return }
         endKeyboard()
@@ -308,6 +308,8 @@ final class DirModel: ObservableObject {
         scene = Scene(entries: Seats.seatedLayout(store.book), drag: nil)
         if let spot {
             stand(at: spot)
+        } else {
+            page = DirCells.openPage(store.current, pages: pages)
         }
         gridTouch.scroll(toPage: page, animated: false)
         stage = DirModel.stages
@@ -316,8 +318,15 @@ final class DirModel: ObservableObject {
             rise()
             return
         }
-        // 剛打開 app 就按、還沒先做好：先掛上去（還在螢幕外），真的畫出一格才開始滑（為什麼不用主佇列見 NextFrame）
-        NextFrame.run { [weak self] in self?.rise() }
+        // 剛打開 app 就按、還沒先做好：先掛上去（還在螢幕外），真的畫出一格才開始滑（為什麼不用主佇列見 NextFrame）。
+        // 那時格子區還沒量過、捲動區還沒掛上：畫出一格之後再算一次停哪頁、捲過去，頁點、點到的磚、放大的起點才對得上
+        NextFrame.run { [weak self] in
+            guard let self else { return }
+            if spot == nil {
+                seekOpenPage()
+            }
+            rise()
+        }
     }
 
     private func rise() {
@@ -484,17 +493,5 @@ final class DirModel: ObservableObject {
             return
         }
         Haptic.tick()
-    }
-
-    /// VoiceOver 的「改名字」（1.1）：目錄收起、換到那張，清單名變成可以打字
-    func renameNote(_ id: String) {
-        markOrigin(id)
-        close { [weak self] in
-            guard let self else { return }
-            if store.currentID != id {
-                store.open(id)
-            }
-            store.requestRename(id)
-        }
     }
 }

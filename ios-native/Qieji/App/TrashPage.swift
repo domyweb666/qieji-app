@@ -17,9 +17,29 @@ private struct AtMost: Layout {
     }
 }
 
+/// 一張紙在清單裡的名字（Labels.pick）：沒取名的「未命名・」淡、後面第一行開頭深；有名字的照 ink；上鎖的後面跟淡的鎖頭。
+/// 放不下截尾加「…」（2.2 認紙）。VoiceOver 要唸的另外用 pick.spoken
+struct PickText: View {
+    let pick: Labels.Pick
+    let font: Font
+    var ink = Tok.Col.textPrimary // 有取名時名字的顏色
+
+    var body: some View {
+        named.font(font).lineLimit(1).truncationMode(.tail)
+    }
+
+    private var named: Text {
+        let lead = Text(pick.lead).foregroundColor(pick.untitled ? Tok.Col.textSecondary : ink)
+        let rest = Text(pick.rest).foregroundColor(Tok.Col.textPrimary)
+        guard pick.locked else { return lead + rest }
+        return lead + rest + Text(verbatim: " ")
+            + Text(Image(systemName: "lock.fill")).font(Tok.Font.footnote).foregroundColor(Tok.Col.textSecondary)
+    }
+}
+
 /// 「最近刪除」（照 1.1 trash.tsx）：從目錄最下面那列推進來。上面是刪掉的清單（一張一張），下面是各張紙刪掉的行（帶那張紙的名字）。
 /// 點一則跳系統的動作表單：還原／永久刪除。右上 ⋯ 裡「清空最近刪除」。放滿 30 天自動清，講規則、不在每則上顯示剩幾天（那是壓力來源）。
-/// 上鎖的紙刪掉的行不列（沒驗過不露內容）
+/// 上鎖的紙刪掉的行不列（沒驗過不露內容）；刪掉的清單、確認框的名字照 Labels.pick，上鎖的只寫「未命名」
 struct TrashPage: View {
     @ObservedObject var store: Store
     @State private var askNote: Note?
@@ -64,8 +84,12 @@ struct TrashPage: View {
                     ForEach(Array(dead.enumerated()), id: \.element.id) { index, note in
                         PageRow(first: index == 0, inset: rowInset, action: { askNote = note }, lead: {
                             ColorDot(key: note.color)
-                            Text(Labels.label(note)).font(Tok.Font.body).foregroundColor(Tok.Col.textPrimary).lineLimit(1)
-                        }, trail: { EmptyView() })
+                            PickText(pick: Labels.pick(note), font: Tok.Font.body)
+                        }, trail: {
+                            EmptyView()
+                        })
+                        .accessibilityElement(children: .combine)
+                        .accessibilityLabel(Labels.pick(note).spoken)
                     }
                 }
             }
@@ -77,14 +101,11 @@ struct TrashPage: View {
                             Text(ask.line.text).font(Tok.Font.body).foregroundColor(Tok.Col.textPrimary).lineLimit(2)
                         }, trail: {
                             AtMost(width: Tok.Shape.trashDetailMax) {
-                                Text(Labels.label(ask.note))
-                                    .font(Tok.Font.footnote)
-                                    .foregroundColor(Tok.Col.textSecondary)
-                                    .lineLimit(1)
+                                PickText(pick: Labels.pick(ask.note), font: Tok.Font.footnote, ink: Tok.Col.textSecondary)
                             }
                         })
                         .accessibilityElement(children: .combine)
-                        .accessibilityLabel(Words.lineFrom(ask.line.text, Labels.label(ask.note)))
+                        .accessibilityLabel(Words.lineFrom(ask.line.text, Labels.pick(ask.note).spoken))
                     }
                 }
             }
@@ -92,7 +113,7 @@ struct TrashPage: View {
                 EmptyNote(lines: [Words.trashEmpty, Words.trashEmptyTip])
             }
         })
-        .confirmationDialog(askNote.map { Labels.label($0) } ?? "", isPresented: noteAsking, titleVisibility: .visible) {
+        .confirmationDialog(askNote.map { Labels.pickLabel($0) } ?? "", isPresented: noteAsking, titleVisibility: .visible) {
             if let note = askNote {
                 Button(Words.restore) {
                     store.restoreNote(note.id) // 目錄裡它刪掉時留下的空位還在，就站回那格
@@ -104,7 +125,7 @@ struct TrashPage: View {
         }
         .confirmationDialog(askLine?.line.text ?? "", isPresented: lineAsking, titleVisibility: .visible) {
             if let ask = askLine {
-                Button(Words.restoreTo(Labels.label(ask.note))) { restore(ask) }
+                Button(Words.restoreTo(Labels.pickLabel(ask.note))) { restore(ask) }
                 Button(Words.deleteForever, role: .destructive) {
                     store.deleteLineForever(noteID: ask.note.id, itemID: ask.line.id)
                 }

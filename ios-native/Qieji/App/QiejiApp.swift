@@ -282,7 +282,8 @@ struct RootView: View {
     private var switchContent: SwitchPanelView.Content {
         let lists = Seats.switchList(store.book, recent: store.disk?.recent ?? [])
         return SwitchPanelView.Content(
-            pinned: lists.pinned, recent: lists.recent, currentID: store.currentID, full: store.isFull
+            pinned: lists.pinned, recent: lists.recent, currentID: store.currentID, full: store.isFull,
+            sameNames: Labels.sameNames(store.book.notes)
         )
     }
 

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// 刪除這張之後回到哪：從目錄點進來的回到目錄（QC-0002）
+/// 刪除這張之後回到哪：從目錄點進來的回到目錄（QC-0002）；打開目錄停哪一頁
 extension DirModel {
     /// 從目錄打開一張：記下目錄停在哪一頁、打開著哪個資料夾、資料夾翻到第幾頁。search＝從搜尋結果點的，搜尋的字也記著
     func markOrigin(_ id: String, search: Bool = false) {
@@ -32,6 +32,15 @@ extension DirModel {
         guard folderPage > 0 else { return }
         // 打開時捲動區放回第一頁，再捲到那一頁（不帶動畫，面板還在螢幕外）
         folderTouch.scroll(toPage: folderPage, animated: false)
+    }
+
+    /// 停到正在看的那張所在頁（不帶動畫，面板還在螢幕外）。剛打開 app 就開目錄時，畫出一格之後再叫一次
+    func seekOpenPage() {
+        let home = DirCells.openPage(store.current, pages: pages)
+        if page != home {
+            page = home
+        }
+        gridTouch.scroll(toPage: home, animated: false)
     }
 
     /// 長按選單、VoiceOver 的「刪除」：跟「−」一樣先問一次（2026-11-24 芹查 #1）
