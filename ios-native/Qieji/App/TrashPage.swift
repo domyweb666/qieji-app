@@ -85,7 +85,9 @@ struct TrashPage: View {
                         PageRow(first: index == 0, inset: rowInset, action: { askNote = note }, lead: {
                             ColorDot(key: note.color)
                             PickText(pick: Labels.pick(note), font: Tok.Font.body)
-                        }, trail: { EmptyView() })
+                        }, trail: {
+                            EmptyView()
+                        })
                         .accessibilityElement(children: .combine)
                         .accessibilityLabel(Labels.pick(note).spoken)
                     }

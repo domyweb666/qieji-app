@@ -96,7 +96,7 @@ final class PickLabelTests: XCTestCase {
     }
 
     func testSublineOnlyForSameNamedUnlocked() {
-        let same: Set<String> = ["購物"]
+        let same = Set(["購物"])
         let first = Labels.subline(note("a", title: "購物", lines: ["衛生紙、洗衣精、牙膏"]), sameNames: same)
         XCTAssertEqual(first?.shown, "衛生紙、洗衣精、…")
         XCTAssertEqual(first?.spoken, "衛生紙、洗衣精、")
