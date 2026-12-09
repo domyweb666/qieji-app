@@ -144,11 +144,16 @@ final class SwitchPanelView: UIView {
         sheet.transform = calm ? .identity : away
         grabArea.transform = sheet.transform
         scrim.alpha = 0
+        // 膠囊的 ▾ 轉成 ▴：跟面板同一個動畫器；減少動態直接換
+        if calm {
+            PillChevronView.turn(1)
+        }
         run(Tok.Motion.spring(Tok.Motion.dirPanelSeconds, velocity: 0)) { [self] in
             sheet.alpha = 1
             sheet.transform = .identity
             grabArea.transform = .identity
             scrim.alpha = 1
+            PillChevronView.turn(1)
         }
         tell(scroll)
     }
@@ -173,12 +178,16 @@ final class SwitchPanelView: UIView {
         closing = true
         isUserInteractionEnabled = false // 已經在讓開了：手指碰到的就是後面那張紙
         let left = away.ty - sheet.transform.ty
+        if calm {
+            PillChevronView.turn(0)
+        }
         run(Tok.Motion.spring(Tok.Motion.switchCloseSeconds, velocity: Motions.speed(speed, over: left))) { [self] in
             if calm {
                 sheet.alpha = 0
             } else {
                 sheet.transform = away
                 grabArea.transform = away
+                PillChevronView.turn(0)
             }
             scrim.alpha = 0
         }
@@ -200,6 +209,7 @@ final class SwitchPanelView: UIView {
         motion = nil
         isHidden = true
         closing = false
+        PillChevronView.turn(0)
         tell(nil)
         actions.gone()
     }
@@ -251,6 +261,10 @@ final class SwitchPanelView: UIView {
             let spot = CGAffineTransform(translationX: 0, y: max(0, pullFrom + moved))
             sheet.transform = spot
             grabArea.transform = spot
+            // ▾ 照拉的進度轉回去（減少動態：開著就一直是 ▴，收起才換）
+            if !calm {
+                PillChevronView.turn(ChevronTurn.amount(pulled: spot.ty, span: sheet.bounds.height))
+            }
         case .ended, .cancelled, .failed:
             let speed = gesture.state == .ended ? gesture.velocity(in: self).y : 0
             if gesture.state == .ended, Motions.pullCloses(moved, speed: speed, over: sheet.bounds.height) {
@@ -260,6 +274,7 @@ final class SwitchPanelView: UIView {
                 run(Tok.Motion.spring(Tok.Motion.dirPanelSeconds, velocity: pace)) { [self] in
                     sheet.transform = .identity
                     grabArea.transform = .identity
+                    PillChevronView.turn(1)
                 }
             }
         default: break

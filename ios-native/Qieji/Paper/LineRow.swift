@@ -8,6 +8,14 @@ struct LineItem: Equatable {
     var done: Bool
 }
 
+/// 左右滑露出來的色帶上、字旁邊的圖示：跟按住一行的選單同一組（PaperView+RowMenu）
+enum SwipeMark {
+    static func icon(right: Bool, struck: Bool) -> String {
+        guard right else { return "trash" }
+        return struck ? "arrow.uturn.backward" : "strikethrough"
+    }
+}
+
 /// VoiceOver 動作選單裡的一項
 struct VoiceAct {
     let name: String
@@ -22,6 +30,8 @@ final class LineRowView: UIView {
     let field = LineTextView(usingTextLayoutManager: false) // TextKit 1：行高照設定的 26，跟量高的同一套
     private let pitch = LinePitch()
     private let under = UIView()
+    private let badge = UIView() // 色帶上的圖示＋字：一起淡進來、一起放大
+    private let underIcon = UIImageView()
     private let underLabel = UILabel()
     let grip = GripDotsView()
     private let rule = UIView()
@@ -52,9 +62,14 @@ final class LineRowView: UIView {
         under.isHidden = true
         under.isAccessibilityElement = false
         underLabel.textColor = UIColor(Tok.Col.textOnSwipe)
+        underIcon.tintColor = UIColor(Tok.Col.textOnSwipe)
         underLabel.isAccessibilityElement = false
+        badge.accessibilityElementsHidden = true
+        badge.isUserInteractionEnabled = false
         addSubview(under)
-        under.addSubview(underLabel)
+        under.addSubview(badge)
+        badge.addSubview(underIcon)
+        badge.addSubview(underLabel)
         addSubview(card)
         fill.backgroundColor = UIColor(Tok.Col.rowEditingFill)
         fill.alpha = 0
@@ -182,11 +197,14 @@ final class LineRowView: UIView {
 
     // MARK: 左右滑
 
-    /// 開始滑：底下露出來的那一塊照現在劃掉了沒決定寫什麼（滑回去的途中不換字）
+    /// 開始滑：底下露出來的那一塊照現在劃掉了沒決定寫什麼（滑回去的途中不換字）。
+    /// 字級照現在的系統設定；圖示、字、排法在這一次滑動裡只排一次（move 每一格只改位置和亮度）
     func beginSlide() {
         under.alpha = 1
         underLabel.font = UIFont.preferredFont(forTextStyle: .subheadline).bold
-        underLabel.transform = .identity
+        iconLook = UIImage.SymbolConfiguration(font: Tok.Font.swipeIconUI())
+        underLabel.text = nil // 下一格 move 照新的字級重排
+        badge.transform = .identity
     }
 
     /// 移到哪（正的往右）。glow＝底下那個字多亮
@@ -200,24 +218,41 @@ final class LineRowView: UIView {
         under.backgroundColor = UIColor(right ? Tok.Col.swipeStrikeBg : Tok.Col.swipeDeleteBg)
         let word = right ? (struckAtStart ? Words.unstrike : Words.strike) : Words.delete
         if underLabel.text != word {
+            // 換字（開始滑、或換邊）才重排：每一格只動位置和亮度
             underLabel.text = word
+            underIcon.image = UIImage(systemName: SwipeMark.icon(right: right, struck: struckAtStart), withConfiguration: iconLook)
+            fitBadge()
         }
-        underLabel.alpha = CGFloat(glow)
+        badge.alpha = CGFloat(glow)
         placeLabel()
     }
 
     private var labelLeading = true
+    private var iconLook = UIImage.SymbolConfiguration(font: Tok.Font.swipeIconUI())
     /// 滑動開始時這一行劃掉了沒
     var struckAtStart = false
 
-    /// 越線那一刻字放大，再彈回原本大小（跟震動同一刻）
+    /// 越線那一刻圖示跟字一起放大，再彈回原本大小（跟震動同一刻）
     func popLabel() {
         let scale = Tok.Motion.swipeLabelArm
-        underLabel.transform = CGAffineTransform(scaleX: scale, y: scale)
+        badge.transform = CGAffineTransform(scaleX: scale, y: scale)
         UIView.animate(
             withDuration: Tok.Motion.swipeLabelSeconds, delay: 0, usingSpringWithDamping: Tok.Motion.swipeLabelDamping,
             initialSpringVelocity: 0, options: [.allowUserInteraction, .beginFromCurrentState]
-        ) { self.underLabel.transform = .identity }
+        ) { self.badge.transform = .identity }
+    }
+
+    /// 圖示和字排在一塊裡。圖示靠色帶外側（右滑在字左邊、左滑在字右邊）：露出來還很窄時先看到圖示
+    private func fitBadge() {
+        let text = underLabel.sizeThatFits(CGSize(width: CGFloat.greatestFiniteMagnitude, height: .greatestFiniteMagnitude))
+        let mark = underIcon.image?.size ?? .zero
+        let gap = mark.width > 0 ? Tok.Shape.swipeIconGap : 0
+        let size = CGSize(width: mark.width + gap + text.width, height: max(mark.height, text.height))
+        badge.bounds = CGRect(origin: .zero, size: size)
+        let iconX = labelLeading ? 0 : size.width - mark.width
+        let textX = labelLeading ? mark.width + gap : 0
+        underIcon.frame = CGRect(x: iconX, y: (size.height - mark.height) / 2, width: mark.width, height: mark.height)
+        underLabel.frame = CGRect(x: textX, y: (size.height - text.height) / 2, width: text.width, height: text.height)
     }
 
     /// 滑回原位了：底下那塊收起來
@@ -232,12 +267,12 @@ final class LineRowView: UIView {
         card.layer.presentation()?.affineTransform().tx ?? slide
     }
 
+    /// 圖示＋字那一塊靠色帶外側、上下置中（只改 center：放大動畫途中也不會被打斷）
     private func placeLabel() {
-        let size = underLabel.sizeThatFits(under.bounds.size)
+        let size = badge.bounds.size
         let edge = Tok.Space.gutter
         let x = labelLeading ? edge + size.width / 2 : under.bounds.width - edge - size.width / 2
-        underLabel.bounds = CGRect(origin: .zero, size: size)
-        underLabel.center = CGPoint(x: x, y: under.bounds.midY)
+        badge.center = CGPoint(x: x, y: under.bounds.midY)
     }
 
     // MARK: 拿起

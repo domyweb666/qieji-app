@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 // 按住一行（2026-11-25 多米選定「浮起、慢慢變暗」）：數值照 .uiux/03-線框/2.0-按住一行與資料夾比較.html。
 // Tokens.swift 快滿 500 行，這一組放這裡。
@@ -20,4 +21,13 @@ extension Tok.Motion {
 extension Tok.Shape {
     /// 浮起的那一行左右各縮這麼多
     static let rowLiftInset: CGFloat = 8
+    /// 色帶上圖示跟字之間（原型 Paper-Feedback 的 gap 6）
+    static let swipeIconGap: CGFloat = 6
+}
+
+extension Tok.Font {
+    /// 左右滑露出來的色帶上、字旁邊的圖示（2.2 第 6 項）：17 點，跟著系統字級走
+    static func swipeIconUI() -> UIFont {
+        UIFontMetrics(forTextStyle: .subheadline).scaledFont(for: .systemFont(ofSize: 17, weight: .semibold))
+    }
 }
