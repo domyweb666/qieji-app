@@ -2,33 +2,8 @@ import SwiftUI
 import UIKit
 
 // 茄記設計代號（Swift 版）。數值從 Expo 版 src/lib/tokens.ts 逐項搬過來（2026-11-21），畫面程式只准用這裡的名字。
-// 改值要跟 .uiux/05-設計代號/ 一起改。增加對比（hcLight／hcDark）的值照搬但還沒接：沒人在真機看過。
-
-/// 四種模式各一個色碼（0xRRGGBB）
-struct Four {
-    let light: UInt32
-    let dark: UInt32
-    let hcLight: UInt32
-    let hcDark: UInt32
-
-    init(_ light: UInt32, _ dark: UInt32, _ hcLight: UInt32, _ hcDark: UInt32) {
-        self.light = light
-        self.dark = dark
-        self.hcLight = hcLight
-        self.hcDark = hcDark
-    }
-
-    /// 跟著系統深淺色換的顏色；alpha＝淺色、深色各自的透明度
-    func color(_ alphaLight: Double = 1, _ alphaDark: Double? = nil) -> Color {
-        let lightValue = light, darkValue = dark
-        let darkAlpha = alphaDark ?? alphaLight
-        return Color(UIColor { trait in
-            trait.userInterfaceStyle == .dark
-                ? Tok.uiColor(darkValue, darkAlpha)
-                : Tok.uiColor(lightValue, alphaLight)
-        })
-    }
-}
+// 改值要跟 .uiux/05-設計代號/ 一起改。四種模式的 Four、算對比的 Contrast 在 TokensContrast.swift。
+// 增加對比（hcLight／hcDark）2026-12-09 接上（第 8 項）：紙底、茄紫用原本寫好的值，文字去染色、時間列與次要字 7:1 以上。
 
 enum Tok {
     static func uiColor(_ hex: UInt32, _ alpha: Double = 1) -> UIColor {
@@ -50,8 +25,9 @@ enum Tok {
         static let cream50 = Four(0xFFFCF6, 0x2B2231, 0xFFFCF6, 0x241C2A)
         static let cream100 = Four(0xFBF3E7, 0x211A27, 0xFBF3E7, 0x1A1420)
         static let cream200 = Four(0xEADFCF, 0x41364A, 0xEADFCF, 0x4A3E54)
-        static let plum900 = Four(0x2E2233, 0xF2EAF1, 0x1B1220, 0xFFFFFF)
-        static let plum500 = Four(0x75677A, 0xB5A6BB, 0x5B4C61, 0xD8CCDC)
+        static let plum900 = Four(0x2E2233, 0xF2EAF1, 0x161616, 0xFFFFFF)
+        // 次要字深一階、色相不變（12/09）：九張紙淺色 4.56–5.77、深色 4.72–7.93；增加對比用去染色的灰，7:1 以上
+        static let plum500 = Four(0x6E6073, 0xC4B6C9, 0x444444, 0xE0E0E0)
         static let eggplant = Four(0x7D467F, 0xCDA3D0, 0x5E2E60, 0xE3BFE6)
         static let tomato = Four(0xC83C32, 0xE9837A, 0xA82F27, 0xF39B93)
         static let tomatoBg = Four(0xC83C32, 0xB5392F, 0xA82F27, 0xA33128)
@@ -72,7 +48,8 @@ enum Tok {
         static let textPrimary = Raw.plum900.color()
         static let textSecondary = Raw.plum500.color()
         static let textMuted = Raw.plum900.color(0.7, 0.8)
-        static let textStrike = Raw.plum900.color(0.38, 0.45)
+        // 劃掉的字刻意低對比（L23）；只有增加對比開著時拉到 0.55（12/09 多米同意）
+        static let textStrike = Raw.plum900.color(0.38, 0.45, high: (0.55, 0.55))
         static let textAddRow = Raw.plum900.color(0.72, 0.8)
         static let textOnSwipe = Raw.paper.color()
         static let accent = Raw.eggplant.color()
@@ -85,7 +62,7 @@ enum Tok {
         static let fabIcon = Raw.fabIcon.color()
         static let rowEditingFill = Raw.white.color(0.45, 0.08)
         static let searchFill = Raw.plum900.color(0.07, 0.14)
-        static let menuSep = Raw.plum900.color(0.12, 0.18)
+        static let menuSep = Raw.plum900.color(0.12, 0.18, high: (0.24, 0.36)) // 增加對比：線的透明度加倍
         // 打開的資料夾：後面的暗幕（疊在霧上）、框的底、框邊的亮線；減少透明度時用比較實的那組
         static let folderVeilBlur = Raw.black.color(0.12, 0.25)
         static let folderVeil = Raw.black.color(0.4, 0.5)
@@ -105,73 +82,90 @@ enum Tok {
 
     struct NoteColors {
         let paper: Color // bg：整頁底與標題列底
-        let dot: Color // hd：色點、色塊、目錄的磚
+        let dot: Color // hd：色點、色塊、目錄的磚（深色另一個值：往深色面板混、降亮度，12/09）
         let rule: Color // 行與行之間的線
         let ink: Color // 寫在 dot 上面的字
+        let edge: Color // 磚的 1 點外框：平常是格線；淺色白蘿蔔用磚色深一階，在面板上才看得出邊
+        let small: Color // 22、26、32 點小方磚的底：深色值上的字不到 4.5:1 就沿用淺色那個磚色
+        let smallInk: Color
     }
 
     private struct NoteRaw {
         let paper: Four
         let dot: UInt32
+        let darkDot: UInt32
         let rule: Four
+        var edge: UInt32?
     }
 
+    /// 增加對比的格線＝紙底加上兩倍「格線跟紙底的差」（透明度加倍，12/09）
     private static let notes: [String: NoteRaw] = [
         "purple": NoteRaw(
-            paper: Four(0xF4EEF2, 0x3F3245, 0xF4EEF2, 0x392D3F), dot: 0xA985AE,
-            rule: Four(0xE4D7E3, 0x4F3E55, 0xDDCEDE, 0x4B3A50)
+            paper: Four(0xF4EEF2, 0x3F3245, 0xF4EEF2, 0x392D3F), dot: 0xA985AE, darkDot: 0x8A6C8F,
+            rule: Four(0xE4D7E3, 0x4F3E55, 0xD4C0D4, 0x59455F)
         ),
         "yellow": NoteRaw(
-            paper: Four(0xFAF5E4, 0x4D3F35, 0xFAF5E4, 0x473B30), dot: 0xE8C468,
-            rule: Four(0xF5E6BF, 0x65543D, 0xF2E0B0, 0x605038)
+            paper: Four(0xFAF5E4, 0x4D3F35, 0xFAF5E4, 0x473B30), dot: 0xE8C468, darkDot: 0xB99C5A,
+            rule: Four(0xF5E6BF, 0x65543D, 0xF0D79A, 0x776540)
         ),
         "orange": NoteRaw(
-            paper: Four(0xFBF0E6, 0x4D3533, 0xFBF0E6, 0x47302D), dot: 0xE8945C,
-            rule: Four(0xF6D7C1, 0x654339, 0xF4CFB4, 0x604034)
+            paper: Four(0xFBF0E6, 0x4D3533, 0xFBF0E6, 0x47302D), dot: 0xE8945C, darkDot: 0xCC8356,
+            rule: Four(0xF6D7C1, 0x654339, 0xF1BE9C, 0x774C39)
         ),
         "red": NoteRaw(
-            paper: Four(0xF9ECE8, 0x493036, 0xF9ECE8, 0x442B31), dot: 0xD97C6C,
-            rule: Four(0xF1CFC8, 0x603B3E, 0xEEC5BD, 0x5B373A)
+            paper: Four(0xF9ECE8, 0x493036, 0xF9ECE8, 0x442B31), dot: 0xD97C6C, darkDot: 0xBF6E63,
+            rule: Four(0xF1CFC8, 0x603B3E, 0xE9B2A8, 0x724141)
         ),
         "blue": NoteRaw(
-            paper: Four(0xEEF0F5, 0x39364A, 0xEEF0F5, 0x343245), dot: 0x8E9BC6,
-            rule: Four(0xD5DAE9, 0x46465D, 0xCCD2E5, 0x414258)
+            paper: Four(0xEEF0F5, 0x39364A, 0xEEF0F5, 0x343245), dot: 0x8E9BC6, darkDot: 0x7F89B0,
+            rule: Four(0xD5DAE9, 0x46465D, 0xBCC4DD, 0x4E526B)
         ),
         "green": NoteRaw(
-            paper: Four(0xEFF2E6, 0x3C3B36, 0xEFF2E6, 0x373630), dot: 0x9DAF6A,
-            rule: Four(0xDAE1C7, 0x4B4D3E, 0xD3DBBC, 0x474939)
+            paper: Four(0xEFF2E6, 0x3C3B36, 0xEFF2E6, 0x373630), dot: 0x9DAF6A, darkDot: 0x8C9A61,
+            rule: Four(0xDAE1C7, 0x4B4D3E, 0xC5D0A8, 0x555A40)
         ),
         "gray": NoteRaw(
-            paper: Four(0xF3EEE7, 0x44393E, 0xF3EEE7, 0x3E3538), dot: 0xBFA88E,
-            rule: Four(0xE3D9CC, 0x574A4A, 0xDED2C3, 0x524645)
+            paper: Four(0xF3EEE7, 0x44393E, 0xF3EEE7, 0x3E3538), dot: 0xBFA88E, darkDot: 0xA99480,
+            rule: Four(0xE3D9CC, 0x574A4A, 0xD3C4B1, 0x645750)
         ),
-        "black": NoteRaw(
-            paper: Four(0xE6E2E1, 0x2B222F, 0xE6E2E1, 0x251D2A), dot: 0x4E3F4C,
-            rule: Four(0xD4CECF, 0x302734, 0xCCC6C8, 0x2C232F)
+        "black": NoteRaw( // 黑豆深色反過來提亮，不然在面板上看不出邊
+            paper: Four(0xE6E2E1, 0x2B222F, 0xE6E2E1, 0x251D2A), dot: 0x4E3F4C, darkDot: 0x6E5E6C,
+            rule: Four(0xD4CECF, 0x302734, 0xC2BABD, 0x2F2734)
         ),
-        "white": NoteRaw(
-            paper: Four(0xFFFDF9, 0x4E464D, 0xFFFDF9, 0x484247), dot: 0xEDE3D2,
-            rule: Four(0xF4EDE0, 0x665E61, 0xEFE6D7, 0x625A5D)
+        "white": NoteRaw( // 白蘿蔔深色混到 35% 才不刺眼（混 25% 還有 7.4:1）
+            paper: Four(0xFFFDF9, 0x4E464D, 0xFFFDF9, 0x484247), dot: 0xEDE3D2, darkDot: 0xA99F9A,
+            rule: Four(0xF4EDE0, 0x665E61, 0xE9DDC7, 0x78726F), edge: 0xD6CCBF
         ),
     ]
 
-    /// 亮度（0 黑～1 白，sRGB 粗算）：太暗的色點上面用白字
-    private static func lightness(_ hex: UInt32) -> Double {
-        let red = Double((hex >> 16) & 0xFF), green = Double((hex >> 8) & 0xFF), blue = Double(hex & 0xFF)
-        return (0.299 * red + 0.587 * green + 0.114 * blue) / 255
-    }
-
     /// 不認得的 key 用玉米（跟資料規則的預設同一個）
     static func note(_ key: String) -> NoteColors {
-        guard let raw = notes[key] ?? notes["yellow"] else {
-            return NoteColors(paper: Col.page, dot: Col.accent, rule: Col.separator, ink: Col.textPrimary)
+        guard let made = noteColors[key] ?? noteColors["yellow"] else {
+            let ink = Col.textPrimary
+            return NoteColors(
+                paper: Col.page, dot: Col.accent, rule: Col.separator, ink: ink, edge: Col.separator, small: Col.accent, smallInk: ink
+            )
         }
+        return made
+    }
+
+    /// 九色各做一次就留著：畫磚時一直來拿，不用每次重算對比
+    private static let noteColors = notes.mapValues { make($0) }
+
+    private static func make(_ raw: NoteRaw) -> NoteColors {
+        let dot = Four(raw.dot, raw.darkDot, raw.dot, raw.darkDot), keep = Four(raw.dot, raw.dot, raw.dot, raw.dot)
+        let small = Contrast.ratio(Contrast.ink(raw.darkDot), raw.darkDot) >= Contrast.smallText ? dot : keep
+        let rule = raw.rule
         return NoteColors(
-            paper: raw.paper.color(),
-            dot: solid(raw.dot),
-            rule: raw.rule.color(),
-            ink: solid(lightness(raw.dot) < 0.5 ? 0xFFFFFF : 0x2B2230)
+            paper: raw.paper.color(), dot: dot.color(), rule: rule.color(), ink: inks(dot).color(),
+            edge: Four(raw.edge ?? rule.light, rule.dark, raw.edge ?? rule.hcLight, rule.hcDark).color(),
+            small: small.color(), smallInk: inks(small).color()
         )
+    }
+
+    /// 磚上的字：每種模式各自看磚色挑白字或深字
+    private static func inks(_ tile: Four) -> Four {
+        Four(Contrast.ink(tile.light), Contrast.ink(tile.dark), Contrast.ink(tile.hcLight), Contrast.ink(tile.hcDark))
     }
 
     // MARK: 文字：六種，對應系統文字樣式，跟著系統字級走

@@ -119,6 +119,7 @@ targets:
       - QiejiWidgets
       - path: Shared/WidgetShare.swift
       - path: Qieji/Design/Tokens.swift
+      - path: Qieji/Design/TokensContrast.swift
     entitlements:
       path: QiejiWidgets/QiejiWidgets.entitlements
       properties:
@@ -153,6 +154,7 @@ targets:
       - path: Shared/Ident.swift
       - path: Shared/LineSplit.swift
       - path: Qieji/Design/Tokens.swift
+      - path: Qieji/Design/TokensContrast.swift
       - path: Qieji/Design/TokensShare.swift
       - path: Qieji/Design/Haptic.swift
     entitlements:

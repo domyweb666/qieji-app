@@ -340,13 +340,9 @@ final class ComposerView: UIView, UITextViewDelegate {
 
     private func build() {
         card.isHidden = true
-        card.backgroundColor = UIColor(Tok.Col.surface)
         card.layer.cornerRadius = Tok.Shape.radiusLg
         card.layer.cornerCurve = .continuous
-        card.layer.shadowColor = UIColor(Tok.Col.shadow).cgColor
-        card.layer.shadowOpacity = Float(Tok.Shape.shadowSoft)
-        card.layer.shadowRadius = Tok.Shape.shadowRadius
-        card.layer.shadowOffset = CGSize(width: 0, height: Tok.Shape.shadowY)
+        card.paint()
         field.backgroundColor = .clear
         field.font = Tok.Font.lineUI
         field.adjustsFontForContentSizeCategory = true
@@ -456,6 +452,26 @@ final class ComposerCard: UIView {
     override func point(inside point: CGPoint, with event: UIEvent?) -> Bool {
         super.point(inside: point, with: event)
             || subviews.contains { !$0.isHidden && $0.isUserInteractionEnabled && $0.frame.contains(point) }
+    }
+
+    /// 卡面：淺色照舊不透明奶油白＋淡陰影（L19）；深色中性梅灰、外緣 1 點白 12% 髮絲、不畫陰影（深底上看不到，12/09 選 A）
+    func paint() {
+        let dark = traitCollection.userInterfaceStyle == .dark
+        backgroundColor = UIColor(Tok.Col.composerCard)
+        layer.borderWidth = dark ? Tok.Shape.hairline : 0
+        layer.borderColor = UIColor(Tok.Col.composerEdge).resolvedColor(with: traitCollection).cgColor
+        layer.shadowColor = UIColor(Tok.Col.shadow).cgColor
+        layer.shadowOpacity = dark ? 0 : Float(Tok.Shape.shadowSoft)
+        layer.shadowRadius = Tok.Shape.shadowRadius
+        layer.shadowOffset = CGSize(width: 0, height: Tok.Shape.shadowY)
+    }
+
+    /// 深淺色、增加對比換了：外框和陰影是圖層的值，不會自己跟著換
+    override func traitCollectionDidChange(_ previous: UITraitCollection?) {
+        super.traitCollectionDidChange(previous)
+        if traitCollection.hasDifferentColorAppearance(comparedTo: previous) {
+            paint()
+        }
     }
 }
 

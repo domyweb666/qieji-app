@@ -177,13 +177,14 @@ enum ShareTile {
         let image = UIGraphicsImageRenderer(bounds: rect, format: UIGraphicsImageRendererFormat(for: traits)).image { context in
             context.cgContext.saveGState()
             UIBezierPath(roundedRect: rect, cornerRadius: round).addClip()
-            UIColor(colors.dot).setFill()
+            // 26 點小方磚：字要 4.5:1，深色值不夠的沿用淺色磚色（12/09）；照面板的外觀取色
+            UIColor(colors.small).resolvedColor(with: traits).setFill()
             context.fill(rect)
-            draw(target.glyph, in: rect, UIColor(colors.ink))
+            draw(target.glyph, in: rect, UIColor(colors.smallInk).resolvedColor(with: traits))
             context.cgContext.restoreGState()
             let frame = UIBezierPath(roundedRect: rect.insetBy(dx: edge / 2, dy: edge / 2), cornerRadius: round - edge / 2)
             frame.lineWidth = edge
-            UIColor(colors.rule).resolvedColor(with: traits).setStroke()
+            UIColor(colors.edge).resolvedColor(with: traits).setStroke()
             frame.stroke()
         }
         return image.withRenderingMode(.alwaysOriginal)
