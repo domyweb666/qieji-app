@@ -60,6 +60,7 @@ extension LineListView {
             return
         }
         guard move else {
+            departing = nil // 減少動態：搬走的那行直接拿掉
             for (id, row) in live where spots[id] == nil {
                 live[id] = nil
                 recycle(row)
@@ -198,14 +199,23 @@ extension LineListView {
     }
 
     /// 行多了、少了、換位：新的淡入、拿掉的淡出，其他滑過去（1.1 rowShift 0.18 秒）
+    /// 搬到別張的那一行（departing）不淡：先往右下滑出，滑完別的行才補位（2.2 第 4 項）
     func animateShape(oldSpots: [String: Int], oldTops: [CGFloat], oldHeights: [CGFloat]) {
         var gone: [LineRowView] = []
+        var away: LineRowView?
         for (id, row) in live where spots[id] == nil {
             live[id] = nil
-            content.sendSubviewToBack(row)
+            if id == departing {
+                content.bringSubviewToFront(row)
+                away = row
+            } else {
+                content.sendSubviewToBack(row)
+            }
             row.leaving = true
             gone.append(row)
         }
+        departing = nil
+        let wait = away == nil ? 0 : Tok.Motion.moveAwayWait + Tok.Motion.moveAwaySeconds
         leavers.append(contentsOf: gone)
         let target = min(max(0, contentOffset.y), maxOffset)
         // 變完之後看得到、現在還沒掛的：先掛在它原本的位置（本來就在的）或新的位置（剛加的，先看不到，墊在最底下讓別行滑開露出來）
@@ -224,13 +234,16 @@ extension LineListView {
                 row.layoutIfNeeded()
             }
         }
-        fadeIn(fresh)
+        fadeIn(fresh, after: wait)
         contentSize = CGSize(width: bounds.width, height: max(contentSize.height, wantedSize.height))
-        UIView.animate(withDuration: Tok.Motion.rowShiftSeconds, delay: 0, options: LineListView.shiftOptions) {
+        if let away {
+            slideAway(away)
+        }
+        UIView.animate(withDuration: Tok.Motion.rowShiftSeconds, delay: wait, options: LineListView.shiftOptions) {
             if self.contentOffset.y != target, !self.isTracking {
                 self.contentOffset.y = target
             }
-            for row in gone {
+            for row in gone where row !== away {
                 row.alpha = 0
             }
             self.placeAll()
@@ -246,12 +259,23 @@ extension LineListView {
         }
     }
 
+    /// 搬走的那一行：等目錄讓出紙面，往右下滑出去、同時淡掉（不變紅）
+    private func slideAway(_ row: LineRowView) {
+        let drop = CGAffineTransform(translationX: bounds.width, y: row.bounds.height)
+        UIView.animate(
+            withDuration: Tok.Motion.moveAwaySeconds, delay: Tok.Motion.moveAwayWait, options: [.curveEaseIn, .allowUserInteraction]
+        ) {
+            row.transform = drop
+            row.alpha = 0
+        }
+    }
+
     /// 剛加的行淡進來。不能跟別行同一段動畫：那段從「現在看到的樣子」接著走，回收來的行會被當成本來就看得到、直接跳出來
-    private func fadeIn(_ fresh: [LineRowView]) {
+    private func fadeIn(_ fresh: [LineRowView], after wait: Double = 0) {
         for row in fresh {
             row.layer.removeAllAnimations()
         }
-        UIView.animate(withDuration: Tok.Motion.rowShiftSeconds, delay: 0, options: [.curveEaseInOut, .allowUserInteraction]) {
+        UIView.animate(withDuration: Tok.Motion.rowShiftSeconds, delay: wait, options: [.curveEaseInOut, .allowUserInteraction]) {
             for row in fresh {
                 row.alpha = 1
             }

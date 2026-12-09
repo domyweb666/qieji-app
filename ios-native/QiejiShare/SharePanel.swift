@@ -81,6 +81,16 @@ final class SharePanel: UIView, UITextViewDelegate {
         refreshTarget()
     }
 
+    /// 寫進收件匣了：「放進 X」原地換成「記到 X」（2.2 第 4 項）。當格換好、不帶動畫，接著照原本的速度收
+    func showSaved(rows: Int) {
+        UIView.performWithoutAnimation {
+            target.showSaved(rows: rows)
+            layoutIfNeeded()
+        }
+        let name = targets.indices.contains(picked) ? targets[picked].title : nil
+        UIAccessibility.post(notification: .announcement, argument: ShareText.saved(name, rows: rows))
+    }
+
     func setCommit(_ on: Bool) {
         done.isEnabled = on
     }

@@ -32,13 +32,15 @@ struct DirPickGrid: View {
         ScrollView {
             LazyVGrid(columns: columns, spacing: Tok.Shape.tileRowGap) {
                 ForEach(notes) { note in
+                    let block = model.moveBlock(note)
                     Button { model.pick(note.id) } label: {
                         DirTileFace(
                             entry: Seats.Entry(id: note.id, note: note, notes: [note]),
-                            cell: model.cellWidth, current: note.id == store.currentID
+                            cell: model.cellWidth, current: note.id == store.currentID, blocked: block
                         )
                     }
-                    .accessibilityLabel(Labels.label(note))
+                    .disabled(block != nil)
+                    .accessibilityLabel(block.map { Words.moveBlockedVoice(Labels.label(note), $0.label) } ?? Labels.label(note))
                 }
             }
             .padding(.top, Tok.Space.sm + Tok.Space.md)

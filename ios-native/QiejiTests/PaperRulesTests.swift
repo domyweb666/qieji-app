@@ -146,7 +146,7 @@ final class PaperRulesTests: XCTestCase {
         XCTAssertEqual(store.book.note(list[0].id)?.deleted, true)
         XCTAssertEqual(store.book.note(list[0].id)?.pinned, false)
         XCTAssertEqual(store.currentID, list[1].id)
-        XCTAssertEqual(store.toast?.text, Words.movedToTrash)
+        XCTAssertEqual(store.toast?.text, Words.binnedTo("第0張"))
         store.toast?.undo?()
         XCTAssertEqual(store.book.note(list[0].id)?.deleted, false)
         XCTAssertEqual(store.book.note(list[0].id)?.pinned, true)

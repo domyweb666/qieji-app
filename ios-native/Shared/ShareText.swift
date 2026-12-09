@@ -328,3 +328,16 @@ struct ShareDraft {
         return next
     }
 }
+
+extension ShareText {
+    /// 分享面板記好的那一下（2.2 第 4 項，多米 12/09 同意改字）：底排「放進 X ⌄」原地換成「記到 ［■］X」；
+    /// 拆成多行記的是「3 行記到 ［■］X」。這裡是小方磚前面那段
+    static func savedLead(rows: Int) -> String {
+        rows > 1 ? "\(rows) 行記到" : "記到"
+    }
+
+    /// 整句（VoiceOver 唸的）。沒有紙單時記到茄記
+    static func saved(_ name: String?, rows: Int) -> String {
+        "\(savedLead(rows: rows)) \(name ?? "茄記")"
+    }
+}

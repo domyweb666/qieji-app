@@ -300,7 +300,7 @@ extension Store {
         editNote(id) { gone = Lines.binDone(&$0, now: Clock.now()) }
         guard !gone.isEmpty else { return }
         let ids = Set(gone.map(\.id))
-        toast = Toast(text: Words.cleared(gone.count)) { [weak self] in
+        toast = Toast(text: Words.cleared(gone.count), tint: note.color) { [weak self] in
             self?.editNote(id) { _ = Lines.unbinDone(&$0, before: before, ids: ids) }
         }
     }
@@ -340,7 +340,8 @@ extension Store {
             openPrevious()
         }
         guard book.note(id) != nil else { return }
-        toast = Toast(text: Words.movedToTrash) { [weak self] in
+        // 名字、磚色照刪之前那份（2.2 第 4 項）
+        toast = .binned(note: note) { [weak self] in
             self?.restoreNote(id, repin: wasPinned, reopen: reopen)
         }
     }
