@@ -23,11 +23,13 @@ final class DirFaceView: UIView {
         nil
     }
 
-    func show(_ entry: Seats.Entry, current: Bool, font: UIFont) {
+    /// blocked＝搬行模式搬不進去：方磚 40%、名字換成為什麼（2.2 第 4 項）
+    func show(_ entry: Seats.Entry, current: Bool, font: UIFont, blocked: MoveBlock? = nil) {
         square.face = TileFace(entry, current: current)
-        let name = entry.folder?.name ?? entry.note.map { Labels.label($0) } ?? ""
+        square.alpha = blocked == nil ? 1 : CGFloat(Tok.Motion.moveBlockedDim)
+        let name = blocked?.label ?? entry.folder?.name ?? entry.note.map { Labels.label($0) } ?? ""
         // 沒取名的用次要色，看得出是「還沒取名」不是名字
-        let named = entry.folder != nil || !Labels.trim(entry.note?.title ?? "").isEmpty
+        let named = blocked == nil && (entry.folder != nil || !Labels.trim(entry.note?.title ?? "").isEmpty)
         // 系統字調大時最多放大 1.5 倍（1.1 titleMaxScale）；放不下就尾巴變「…」，不縮字
         if label.font != font {
             label.font = font
@@ -78,9 +80,10 @@ struct DirTileFace: View {
     let entry: Seats.Entry
     let cell: CGFloat
     var current = false
+    var blocked: MoveBlock?
 
     var body: some View {
-        Face(entry: entry, current: current)
+        Face(entry: entry, current: current, blocked: blocked)
             .frame(width: cell, height: DirMetrics(cell: cell).tileHeight)
             .contentShape(Rectangle())
     }
@@ -88,6 +91,7 @@ struct DirTileFace: View {
     private struct Face: UIViewRepresentable {
         let entry: Seats.Entry
         let current: Bool
+        let blocked: MoveBlock?
         /// 系統字級改了要重排
         @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -99,7 +103,7 @@ struct DirTileFace: View {
 
         func updateUIView(_ view: DirFaceView, context _: Context) {
             _ = typeSize
-            view.show(entry, current: current, font: Tok.Font.labelUI())
+            view.show(entry, current: current, font: Tok.Font.labelUI(), blocked: blocked)
         }
     }
 }
@@ -117,6 +121,7 @@ struct DirSlot: Equatable {
     var held = false // 手指按著
     var inFolder = false
     var covered = false // 資料夾正開著
+    var blocked: MoveBlock? // 搬行模式搬不進去（2.2 第 4 項）
 }
 
 /// 目錄或資料夾裡的一塊磚，帶各種狀態：抖動、按著變淡／放大、被瞄著要疊、剛有東西縮進來、拖走了先藏起來。
@@ -159,7 +164,7 @@ final class DirTileView: UIView {
         slot = next
         let moves = animated && !calm
         // 每次都看（封面圖晚到時紙本身沒變）：裡面自己比，沒變就不重畫
-        face.show(next.entry, current: next.current, font: font)
+        face.show(next.entry, current: next.current, font: font, blocked: next.blocked)
         face.covered = next.covered
         if old?.hidden != next.hidden {
             alpha = next.hidden ? 0 : 1
@@ -174,7 +179,7 @@ final class DirTileView: UIView {
             jiggle(next.editing && !calm, odd: next.index % 2 == 1)
         }
         showMinus(next)
-        accessibilityTraits = next.current ? [.button, .selected] : .button
+        accessibilityTraits = next.blocked != nil ? [.button, .notEnabled] : (next.current ? [.button, .selected] : .button)
     }
 
     /// 資料夾開著：方磚先藏起來（記在 slot 裡，之後單改別樣不會把它放出來）
@@ -276,7 +281,13 @@ final class DirTileView: UIView {
     // MARK: VoiceOver（問到才算，平常不花時間）
 
     override var accessibilityLabel: String? {
-        get { slot.flatMap { model?.voiceLabel($0.entry) } }
+        get {
+            guard let slot else { return nil }
+            if let why = slot.blocked, let note = slot.entry.note {
+                return Words.moveBlockedVoice(Labels.label(note), why.label)
+            }
+            return model?.voiceLabel(slot.entry)
+        }
         set {}
     }
 

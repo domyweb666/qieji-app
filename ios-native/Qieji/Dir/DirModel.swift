@@ -420,10 +420,10 @@ final class DirModel: ObservableObject {
 
     /// 點一張：換過去。frame＝那塊方磚在螢幕上的位置（從這裡放大打開）；line＝搜尋點的那一行（紙捲到那行、亮一下）；搬行模式＝搬進這張
     func pick(_ id: String, from frame: CGRect? = nil, line: String? = nil) {
-        guard let note = store.book.note(id), !note.deleted else { return }
+        guard let note = store.book.note(id), !note.deleted, moveBlock(note) == nil else { return }
         if let line = moveLine, movingItem != nil {
-            // 那張滿了：不搬，目錄留著讓你挑別張
-            if store.moveLine(line, to: id) {
+            // 那張滿了：不搬，目錄留著讓你挑別張。目前這張、記事本點了沒反應（上一行擋掉）
+            if moveAway(line, to: id) {
                 close()
             }
             return

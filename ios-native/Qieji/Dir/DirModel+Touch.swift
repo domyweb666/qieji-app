@@ -131,7 +131,8 @@ extension DirModel {
         guard drag == nil, !busy, menu == nil else { return }
         Haptic.prepare()
         let found = hit(zone, point)
-        heldID = found?.id
+        // 搬行模式搬不進去的磚：點了沒反應，也不變淡
+        heldID = found.flatMap { moveBlock(id: $0.id) == nil ? $0.id : nil }
         if let found, found.isFolder {
             folderStage?.pressed(found.id)
         }

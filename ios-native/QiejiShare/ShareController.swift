@@ -191,6 +191,8 @@ final class ShareController: UIViewController {
             refresh(animated: false)
             return
         }
+        // 底排「放進 X」原地換成「記到 X」，配同一下輕震，接著照原本的速度收：不加停留（2.2 第 4 項）
+        panel.showSaved(rows: texts.count)
         Haptic.add()
         close("sent")
     }

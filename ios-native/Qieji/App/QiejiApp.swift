@@ -110,7 +110,7 @@ struct RootView: View {
                 }
         }
         .tint(Tok.Col.accent)
-        .overlay(alignment: .bottom) { ToastBar(store: store, toasts: store.toasts) }
+        .overlay { ToastBar(store: store, toasts: store.toasts, fab: store.fab, onPaper: path.isEmpty) }
         .sheet(item: $sheet) { _ in
             // 付費頁：系統表單，從下面升起、一次展開到全高（2026-11-14 多米真機：半高要再滑一次才看得到購買鍵）、往下拉可以關
             FullView(shop: shop, store: store) { sheet = nil }
@@ -325,49 +325,6 @@ struct RootView: View {
             path.append(.settings)
         case .full:
             sheet = .full
-        }
-    }
-}
-
-/// 畫面底下的一條提示（刪掉一行、清掉劃掉的行…），幾秒後自己收，可以按復原。
-/// 照 1.1：系統材質的膠囊（iOS 26 液態玻璃）、長的字會換行、出現時 VoiceOver 唸出來
-struct ToastBar: View {
-    let store: Store
-    @ObservedObject var toasts: Store.Toasts
-
-    var body: some View {
-        bar.animation(Tok.Motion.fade, value: toasts.now?.id)
-    }
-
-    @ViewBuilder private var bar: some View {
-        if let toast = toasts.now {
-            HStack(spacing: Tok.Space.lg) {
-                Text(toast.text)
-                    .font(Tok.Font.callout)
-                    .foregroundColor(Tok.Col.textPrimary)
-                    .fixedSize(horizontal: false, vertical: true)
-                if let undo = toast.undo {
-                    Button(Words.undo) {
-                        undo()
-                        store.toast = nil
-                    }
-                    .font(Tok.Font.callout.weight(.semibold))
-                    .foregroundColor(Tok.Col.accent)
-                }
-            }
-            .padding(.horizontal, Tok.Space.lg)
-            .padding(.vertical, Tok.Space.md)
-            .frost(Capsule())
-            .padding(.horizontal, Tok.Space.gutter)
-            .padding(.bottom, Tok.Shape.fab + Tok.Space.xl)
-            .transition(.opacity)
-            .onAppear { UIAccessibility.post(notification: .announcement, argument: toast.text) }
-            .task(id: toast.id) {
-                try? await Task.sleep(nanoseconds: UInt64(Tok.Timing.toastStay * 1_000_000_000))
-                if store.toast?.id == toast.id {
-                    store.toast = nil
-                }
-            }
         }
     }
 }

@@ -56,16 +56,18 @@ extension Store {
         return note.id
     }
 
-    /// 把現在這張紙的一行搬到另一張的最上面。那張滿了回 false（提示已經跳了）；其他情況回 true
+    /// 把現在這張紙的一行搬到另一張的最上面。那張滿了回 false（提示已經跳了）；其他情況回 true。
+    /// 記事本放不了行（搬過去會看不見，P4 多米 12/09 選 B）：不搬。
+    /// 搬完的提示條寫去哪張、可以復原（2.2 第 4 項）：復原把那行搬回原本那張的原位
     func moveLine(_ itemID: String, to target: String) -> Bool {
-        guard let from = current, from.id != target, let dest = book.note(target),
-              let item = from.items.first(where: { $0.id == itemID }) else { return true }
+        guard let from = current, from.id != target, let dest = book.note(target), !dest.isText,
+              let at = from.items.firstIndex(where: { $0.id == itemID }) else { return true }
         guard Lines.room(dest) > 0 else {
             toast = Toast(text: Words.full(Lines.max))
             return false
         }
         let now = Clock.now()
-        let fromID = from.id
+        let fromID = from.id, item = from.items[at]
         edit { book in
             guard let source = book.index(fromID), let goal = book.index(target) else { return }
             book.notes[source].items.removeAll { $0.id == itemID }
@@ -73,7 +75,27 @@ extension Store {
             book.notes[goal].items.insert(item, at: 0)
             book.notes[goal].updated = now
         }
-        toast = Toast(text: Words.movedTo(Labels.label(dest)))
+        toast = .moved(to: dest) { [weak self] in self?.moveBack(itemID, from: target, to: fromID, at: at) }
         return true
+    }
+
+    /// 復原搬行：從搬去的那張拿回來，放回原本那張的第 at 行。
+    /// 這幾秒內那行在那張被刪了、原本那張被刪了：不動；原本那張滿了：講一聲，行留在搬去的那張
+    func moveBack(_ itemID: String, from target: String, to source: String, at: Int) {
+        guard let dest = book.note(target), let item = dest.items.first(where: { $0.id == itemID }),
+              let home = book.note(source), !home.deleted else { return }
+        guard Lines.room(home) > 0 else {
+            // 按「復原」之後提示條會被清掉：晚一格才跳，不然馬上被蓋掉
+            DispatchQueue.main.async { [weak self] in self?.toast = Toast(text: Words.full(Lines.max)) }
+            return
+        }
+        let now = Clock.now()
+        edit { book in
+            guard let goal = book.index(target), let back = book.index(source) else { return }
+            book.notes[goal].items.removeAll { $0.id == itemID }
+            book.notes[goal].updated = now
+            book.notes[back].items.insert(item, at: min(at, book.notes[back].items.count))
+            book.notes[back].updated = now
+        }
     }
 }

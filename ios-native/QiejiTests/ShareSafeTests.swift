@@ -255,7 +255,7 @@ final class ShareSafeTests: ShareSafeCase {
         try share(["分享的"], note: "bbb")
         store.takeInbox()
         await waitUntil("檔刪掉") { left() == 0 }
-        XCTAssertEqual(store.toast?.text, Words.movedToTrash)
+        XCTAssertEqual(store.toast?.text, Words.binnedTo("一"))
         XCTAssertNotNil(store.toast?.undo)
         store.toast = Store.Toast(text: Words.pinned)
         try share(["又一則"], note: "bbb")

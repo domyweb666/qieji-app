@@ -50,6 +50,9 @@ struct DirPanel: View {
             .onChange(of: model.query) { _ in searchChanged() }
             // 打開、收起都從鍵盤收著開始：從搜尋結果點進紙、再開目錄時，鍵盤不自己升起
             .onChange(of: model.shown) { _ in searchFocused = false }
+            // 提示條在目錄裡浮在頁點上方（2.2 第 4 項）：開、收、格子區變了就講一聲
+            .onChange(of: model.isOpen) { _ in tellToast() }
+            .onChange(of: model.gridFrame) { _ in tellToast() }
             .onChange(of: searchFocused) { focused in
                 guard focused, model.searchBox.selectOnFocus else { return }
                 model.searchBox.selectOnFocus = false
@@ -162,16 +165,21 @@ struct DirPanel: View {
             VStack(spacing: Tok.Space.zero) {
                 grabber
                 if model.stage > 2 {
+                    if let item = model.movingItem {
+                        DirMoveBar(model: model, item: item)
+                    }
                     topBar
                 }
-                moveHead
                 if model.stage > 3 {
                     content
                 } else {
                     Spacer(minLength: Tok.Space.zero)
                 }
                 dots
-                rows
+                // 搬行時「最近刪除」「設定」兩列藏起來（2.2 第 4 項）
+                if model.movingItem == nil {
+                    rows
+                }
             }
             .padding(.top, Tok.Shape.dirPeek)
             .padding(.bottom, model.safeBottom)
@@ -225,9 +233,10 @@ struct DirPanel: View {
             .accessibilityAction { model.tapOut() }
     }
 
-    /// 搜尋列＋新的一張；抖動中右邊那顆換成「完成」，搜尋中（框有焦點或有字）換成 ×（搬行模式照舊）
+    /// 搜尋列＋新的一張；抖動中右邊那顆換成「完成」，搜尋中（框有焦點或有字）換成 ×。
+    /// 搬行模式：「新的一張」在上面那排（DirMoveBar），這裡只剩搜尋框
     private var topBar: some View {
-        let hint = model.movingItem == nil ? Words.searchAll : Words.search
+        let hint = model.movingItem == nil ? Words.searchAll : Words.moveFind
         return HStack(spacing: Tok.Space.md) {
             HStack(spacing: Tok.Space.sm) {
                 Image(systemName: "magnifyingglass")
@@ -277,7 +286,7 @@ struct DirPanel: View {
                 .buttonStyle(FrostPress())
                 .accessibilityLabel(Words.endSearch)
                 .bigPeek(Words.endSearch, symbol: "xmark")
-            } else {
+            } else if model.movingItem == nil {
                 Button { model.add() } label: {
                     Image(systemName: "plus")
                         .font(Tok.Font.headline)
@@ -285,7 +294,7 @@ struct DirPanel: View {
                         .frame(width: Tok.Shape.hitMin, height: Tok.Shape.hitMin)
                         .background(Circle().fill(Tok.Col.page))
                 }
-                .accessibilityLabel(model.movingItem == nil ? Words.newNote : Words.moveToNew)
+                .accessibilityLabel(Words.newNote)
             }
         }
         .padding(.horizontal, Tok.Space.gutter)
@@ -302,15 +311,12 @@ struct DirPanel: View {
         Binding(get: { model.searchBox.typed }, set: { model.searchTyped($0) })
     }
 
-    @ViewBuilder private var moveHead: some View {
-        if let item = model.movingItem {
-            Text(Words.moveHead(Labels.trim(item.text)))
-                .font(Tok.Font.callout)
-                .foregroundColor(Tok.Col.textSecondary)
-                .lineLimit(2)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, Tok.Space.gutter)
-                .padding(.bottom, Tok.Space.sm)
+    /// 提示條底緣停在頁點上方 12：頁點在格子區正下方（上下各留 8），目錄全開時面板座標就是螢幕座標
+    private func tellToast() {
+        let frame = model.gridFrame
+        let floor: CGFloat? = model.isOpen && frame.height > 0 ? frame.maxY + Tok.Space.sm - Tok.Shape.toastGap : nil
+        if store.toasts.dirFloor != floor {
+            store.toasts.dirFloor = floor
         }
     }
 
@@ -354,7 +360,10 @@ struct DirPanel: View {
     }
 
     private func pageLook(_ items: [Seats.Entry]) -> DirPage {
-        DirPage(items: items, currentID: store.currentID, editing: model.editing, dragID: model.drag?.id, cell: model.cellWidth)
+        DirPage(
+            items: items, currentID: store.currentID, editing: model.editing, dragID: model.drag?.id, cell: model.cellWidth,
+            moving: model.movingItem != nil
+        )
     }
 
     /// 頁點：幾頁幾個，亮的是現在這頁；只有一頁不印

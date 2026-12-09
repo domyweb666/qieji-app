@@ -98,7 +98,15 @@ enum Words {
     static let cancel = "取消"
     static let undo = "復原"
     static let lineDeleted = "刪掉一行"
-    static let movedToTrash = "已移到最近刪除"
+    /// 刪掉一行、一張的提示條（2.2 第 4 項）：「「買牛奶跟雞蛋…」移到最近刪除」；放不下退成「「買牛…」已刪除」
+    static func binnedTo(_ what: String) -> String {
+        "「\(what)」移到最近刪除"
+    }
+
+    static func binnedShort(_ what: String) -> String {
+        "「\(what)」已刪除"
+    }
+
     static func cleared(_ count: Int) -> String {
         "已把 \(count) 行移到最近刪除"
     }
@@ -173,12 +181,25 @@ enum Words {
         "已釘滿 \(max) 張，先取消一張再釘"
     }
 
+    /// 搬完的提示條（2.2 第 4 項）
     static func movedTo(_ name: String) -> String {
-        "已搬到「\(name)」"
+        "搬到〈\(name)〉"
     }
 
-    static func moveHead(_ line: String) -> String {
-        "把「\(line)」搬到"
+    // 搬行模式的頂排與磚（2.2 第 4 項，原型 Move.dc.html）
+    static let moveAsk = "搬到哪一張？"
+    static let moveFind = "搬到哪一張…"
+    static let moveCancel = "取消搬移"
+    static let moveHere = "就在這張"
+    static let movePadNo = "記事本放不了"
+    /// 頂排第二行：要搬的那一行的開頭
+    static func moveLine(_ head: String) -> String {
+        "「\(head)」"
+    }
+
+    /// 搬不進去的磚：VoiceOver 唸名字、為什麼、不能搬
+    static func moveBlockedVoice(_ name: String, _ why: String) -> String {
+        "\(name)，\(why)，不能搬"
     }
 
     static func deleteTitle(_ name: String) -> String {

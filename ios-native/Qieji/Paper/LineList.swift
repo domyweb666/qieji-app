@@ -21,6 +21,7 @@ final class LineListView: UIScrollView {
     // 掛在畫面上的行
     var live: [String: LineRowView] = [:]
     var leavers: [LineRowView] = [] // 刪掉了、還在淡出的
+    var departing: String? // 搬到別張的那一行：拿掉時往右下滑出，不是淡掉（2.2 第 4 項）
     static var spare: [LineRowView] = []
     static let spareMax = 36
     /// 現在畫面上那個清單（先做好用）

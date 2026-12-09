@@ -6,6 +6,7 @@ enum ShareWords {
     static let commit = "記下來"
     static let field = "要記的字"
     static let pickHint = "換一張"
+    static let app = "茄記"
     static let reading = "讀取中…"
     static let nothing = "這裡沒有可以記的字。茄記只收文字和網址。"
     static let cut = "太長了，只拿了前面這些字"
@@ -106,8 +107,10 @@ final class ShareRound: SharePress {
 
 /// 「放進 X ▾」：小方磚、名字、箭頭。只有一張可選時沒有箭頭、不能點
 final class ShareTargetButton: SharePress {
+    private let lead = UILabel() // 記好之後才出現：「記到」「3 行記到」（2.2 第 4 項）
     private let tile = UIImageView()
     private let name = UILabel()
+    private var title: String?
     private let mark = UIImageView(
         image: UIImage(systemName: "chevron.down", withConfiguration: UIImage.SymbolConfiguration(font: Tok.Font.chevronUI))
     )
@@ -121,8 +124,12 @@ final class ShareTargetButton: SharePress {
         name.adjustsFontForContentSizeCategory = true
         name.textColor = UIColor(Tok.Col.textSecondary)
         name.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        lead.font = name.font
+        lead.adjustsFontForContentSizeCategory = true
+        lead.textColor = name.textColor
+        lead.isHidden = true
         mark.tintColor = UIColor(Tok.Col.textSecondary)
-        for part in [tile, mark] {
+        for part in [lead, tile, mark] {
             part.setContentHuggingPriority(.required, for: .horizontal)
             part.setContentCompressionResistancePriority(.required, for: .horizontal)
         }
@@ -130,7 +137,7 @@ final class ShareTargetButton: SharePress {
         line.spacing = Tok.Space.sm
         line.isUserInteractionEnabled = false
         line.translatesAutoresizingMaskIntoConstraints = false
-        for part in [tile, name, mark] {
+        for part in [lead, tile, name, mark] {
             line.addArrangedSubview(part)
         }
         addSubview(line)
@@ -155,6 +162,8 @@ final class ShareTargetButton: SharePress {
         let side = Tok.Shape.shareScaled(Tok.Shape.shareTile, traits)
         tile.image = target.map { ShareTile.image($0, traits, side: side) }
         tile.isHidden = target == nil
+        title = target?.title
+        lead.isHidden = true
         name.text = ShareWords.into(target?.title)
         name.numberOfLines = big ? Tok.Shape.shareNameLines : 1
         // 一行放不下：從中間省略，同名的後面那段（「・10:16」）才看得到
@@ -164,6 +173,18 @@ final class ShareTargetButton: SharePress {
         accessibilityLabel = name.text
         accessibilityTraits = many ? .button : .staticText
         accessibilityHint = many ? ShareWords.pickHint : nil
+    }
+
+    /// 寫進收件匣了：原地換成「記到 ［■］X」（多行「3 行記到 ［■］X」），不能再點
+    func showSaved(rows: Int) {
+        lead.text = ShareText.savedLead(rows: rows)
+        lead.isHidden = false
+        name.text = title ?? ShareWords.app
+        mark.isHidden = true
+        isUserInteractionEnabled = false
+        accessibilityLabel = ShareText.saved(title, rows: rows)
+        accessibilityTraits = .staticText
+        accessibilityHint = nil
     }
 }
 

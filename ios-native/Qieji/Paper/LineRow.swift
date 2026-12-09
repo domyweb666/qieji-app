@@ -301,6 +301,7 @@ final class LineRowView: UIView {
         leaving = false
         editing = false
         alpha = 1
+        transform = .identity // 搬走時整行滑出去過（LineList departing）
         card.alpha = 1
         glow.layer.removeAllAnimations()
         glow.alpha = 0

@@ -145,12 +145,32 @@ final class Store: ObservableObject {
 
     final class Toasts: ObservableObject {
         @Published var now: Toast?
+        /// 目錄開著：提示條底緣停在螢幕這個高度（頁點上方 12，2.2 第 4 項）；目錄收著是 nil
+        @Published var dirFloor: CGFloat?
     }
 
+    /// 一條提示。刪掉、搬走的寫出哪一行、去哪張（2.2 第 4 項，字在 ToastText）
     struct Toast: Equatable {
         let id = UUID()
-        var text: String
+        var text: String // 最長的那句
+        var tighter: [String] // 放不下時依序換成這幾句，最後一句再放不下就截掉尾巴
+        var tint: String? // 左邊小方磚的顏色（紙的色名）；nil＝不畫
+        var spoken: String? // VoiceOver 唸的；nil＝唸 text
         var undo: (() -> Void)?
+
+        init(text: String, tighter: [String] = [], tint: String? = nil, spoken: String? = nil, undo: (() -> Void)? = nil) {
+            self.text = text
+            self.tighter = tighter
+            self.tint = tint
+            self.spoken = spoken
+            self.undo = undo
+        }
+
+        /// 由長到短
+        var fits: [String] {
+            [text] + tighter
+        }
+
         static func == (lhs: Toast, rhs: Toast) -> Bool {
             lhs.id == rhs.id
         }
@@ -264,17 +284,18 @@ final class Store: ObservableObject {
         }
     }
 
-    /// 刪一行：進這張紙的最近刪除，跳一條可以復原的提示。空行直接拿掉，不進最近刪除、不提示（1.1 一樣）
+    /// 刪一行：進這張紙的最近刪除，跳一條可以復原的提示（寫出是哪一行、小方磚是這張的磚色，2.2 第 4 項）。
+    /// 空行直接拿掉，不進最近刪除、不提示（1.1 一樣）
     func binLine(_ itemID: String, in paper: String? = nil) {
         guard let note = (paper ?? currentID).flatMap({ book.note($0) }),
               let at = note.items.firstIndex(where: { $0.id == itemID }) else { return }
-        let noteID = note.id
-        if Labels.trim(note.items[at].text).isEmpty {
+        let noteID = note.id, text = note.items[at].text
+        if Labels.trim(text).isEmpty {
             editCurrent(noteID) { $0.items.remove(at: at) }
             return
         }
         editCurrent(noteID) { _ = Lines.bin(&$0, itemID, now: Clock.now()) }
-        toast = Toast(text: Words.movedToTrash) { [weak self] in
+        toast = .binned(line: text, tint: note.color) { [weak self] in
             guard let self else { return }
             // 這幾秒內又記滿 1000 行：放不回去，行還在最近刪除（1.1 remove 的復原同一條）
             guard book.note(noteID).map({ Lines.room($0) > 0 }) ?? false else {

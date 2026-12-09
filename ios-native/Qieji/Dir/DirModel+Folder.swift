@@ -65,7 +65,7 @@ extension DirModel {
                 entry: Seats.Entry(id: note.id, note: note, notes: [note]), index: index,
                 spot: CGPoint(x: CGFloat(index / per) * width + Tok.Space.lg + spot.x, y: Tok.Space.lg + spot.y),
                 current: note.id == store.currentID, editing: editing, hidden: drag?.id == note.id,
-                held: open && heldID == note.id, inFolder: true
+                held: open && heldID == note.id, inFolder: true, blocked: moveBlock(note)
             )
         }
         return FolderLook(
