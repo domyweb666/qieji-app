@@ -247,6 +247,9 @@ enum Words {
     static let rateUs = "在 App Store 給我們評分"
     static let shareApp = "分享給朋友"
     static let news = "新功能"
+    static let gestures = "手勢"
+    static let tutorialAgain = "再拿一張「\(Tutorial.title)」"
+    static let tutorialBack = "已放回一張「\(Tutorial.title)」"
     static let ok = "好"
     static func newsTitle(_ version: String) -> String {
         "茄記 \(version) 的新功能"

@@ -112,10 +112,20 @@ enum Tutorial {
         "不要的，往左滑刪掉（刪了在最近刪除找得回來）",
         "點一下這行，就能改字",
         "按住這行，看還能做什麼",
-        "按住右邊的小點點上下拖，換順序",
+        "按住右邊的小點點，把這行拖到最上面", // 2.2 第 6 項：有終點的句子
         "點左上的名字，換一張紙或開新的一張",
         "右下角 ＋，記下你現在想到的事",
     ]
+
+    /// 2.2 以前的教學紙（只有第 5 行不一樣）：已經在使用者手機上、沒動過的那張照樣認得，不改它的字
+    static let linesBefore22: [String] = {
+        var old = lines
+        old[4] = "按住右邊的小點點上下拖，換順序"
+        return old
+    }()
+
+    /// 設定「手勢」頁再拿的那張多這個記號（存在紙的 extra 裡，舊版原樣帶著）
+    static let againKey = "again"
 
     static func note(now: Double) -> Note {
         var note = Note.blank(now: now)
@@ -124,10 +134,18 @@ enum Tutorial {
         return note
     }
 
+    /// 設定「手勢」頁「再拿一張」：跟第一次那張一樣，多一個記號。
+    /// 是使用者自己要的，不算「沒動過的教學紙」：開著 iCloud 照樣上傳，也不會在跟 iCloud 合併時被拿掉
+    static func again(now: Double) -> Note {
+        var made = note(now: now)
+        made.extra[againKey] = .bool(true)
+        return made
+    }
+
     /// 一個字都沒動過的教學紙：不上傳；iCloud 上有別的紙時本機這張拿掉
     static func isUntouched(_ note: Note) -> Bool {
         !note.deleted && !note.pinned && note.color == "yellow" && note.title == title && note.bin.isEmpty
-            && note.items.count == lines.count
-            && zip(note.items, lines).allSatisfy { $0.text == $1 && !$0.done }
+            && note.extra[againKey] == nil && note.items.count == lines.count
+            && [lines, linesBefore22].contains { version in zip(note.items, version).allSatisfy { $0.text == $1 && !$0.done } }
     }
 }

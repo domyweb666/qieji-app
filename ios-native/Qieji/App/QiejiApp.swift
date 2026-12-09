@@ -30,6 +30,7 @@ enum Page: Hashable {
     case settings
     case news
     case family
+    case gestures // 設定「手勢」（2.2 第 6 項）
 }
 
 /// 根畫面：紙是家。打開就是上次那張紙，其他畫面都從紙上面升起來。
@@ -104,6 +105,7 @@ struct RootView: View {
                         )
                     case .news: NewsPage()
                     case .family: FamilyPage()
+                    case .gestures: GesturesPage(store: store)
                     }
                 }
         }

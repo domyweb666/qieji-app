@@ -149,9 +149,8 @@ struct PaperHeader: View {
                     .font(Tok.Font.headline)
                     .foregroundColor(named ? Tok.Col.textPrimary : Tok.Col.textSecondary)
                     .lineLimit(1)
-                Image(systemName: "chevron.down")
-                    .font(Tok.Font.chevron)
-                    .foregroundColor(Tok.Col.textSecondary)
+                // ▾ 跟切換清單一起轉成 ▴（2.2 第 6 項）：面板直接轉這一小塊，膠囊不重畫
+                PillChevron()
             }
             .padding(.leading, Tok.Space.sm)
             .padding(.trailing, Tok.Space.md)

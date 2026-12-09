@@ -162,7 +162,9 @@ struct SettingsPage: View {
 
     private var support: some View {
         PageGroup(title: Words.groupSupport) {
-            row(first: true, icon: "envelope", Words.feedback, next: true) { feedback() }
+            // 手勢對照（2.2 第 6 項）：紙上不留說明字，要看的人來這裡找
+            row(first: true, icon: "hand.tap", Words.gestures, next: true) { onPage(.gestures) }
+            row(icon: "envelope", Words.feedback, next: true) { feedback() }
             row(icon: "star", Words.rateUs, out: true) { open(Links.review) }
             PageRow(action: nil, lead: {
                 ShareLink(item: "我在用\(Words.appName)：\(Links.tagline) \(Links.app)") {
