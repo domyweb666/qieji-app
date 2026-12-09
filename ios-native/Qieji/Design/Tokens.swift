@@ -211,7 +211,6 @@ enum Tok {
         }
 
         static let barIconUI = UIFont.systemFont(ofSize: 20)
-        static let chevronUI = UIFont.systemFont(ofSize: 12, weight: .semibold)
 
         /// 紙上每一行（UIKit 那邊量高度、畫輸入框用同一個字）
         static var lineUI: UIFont {

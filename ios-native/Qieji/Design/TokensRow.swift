@@ -26,6 +26,9 @@ extension Tok.Shape {
 }
 
 extension Tok.Font {
+    /// 清單名膠囊的 ▾、列尾的 ›（原生畫的那一份；Tokens.swift 的 Tok 滿 400 行，搬來這裡）
+    static let chevronUI = UIFont.systemFont(ofSize: 12, weight: .semibold)
+
     /// 左右滑露出來的色帶上、字旁邊的圖示（2.2 第 6 項）：17 點，跟著系統字級走
     static func swipeIconUI() -> UIFont {
         UIFontMetrics(forTextStyle: .subheadline).scaledFont(for: .systemFont(ofSize: 17, weight: .semibold))
