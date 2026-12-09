@@ -12,6 +12,8 @@ struct ComposerHost: UIViewRepresentable {
     let tip: Bool
     /// 清單頂端在螢幕上的高度：框最高長到這裡
     let topLimit: CGFloat
+    /// 紙上的字級（完整版）：框裡的字跟著乘
+    let scale: CGFloat
     let onBlur: () -> Void
     let onDone: (Bool) -> Void
     let onTipTap: () -> Void
@@ -28,30 +30,9 @@ struct ComposerHost: UIViewRepresentable {
         view.onTip = onTipTap
         view.onSplit = onSplit
         view.topLimit = topLimit
+        view.scale = scale
         view.showTip(tip)
         view.setOpen(open)
-    }
-
-    /// 這次改字是不是「按了一下 Return」：剛好多一個字，而且多的是換行（貼上一大段、刪字、選字確認都不算）
-    static func typedReturn(prev: String, next: String) -> Bool {
-        let breaks = { (text: String) in text.filter { $0 == "\n" }.count }
-        return (next as NSString).length == (prev as NSString).length + 1 && breaks(next) == breaks(prev) + 1
-    }
-
-    /// 這次改字是不是貼上好幾行：多出來的那一段有換行、又不只是一個換行（按 Return、選字後按 Return 都不算）
-    static func pastedMany(prev: String, next: String) -> Bool {
-        guard next.contains(where: \.isNewline) else { return false }
-        let old = Array(prev), new = Array(next)
-        var head = 0
-        while head < old.count, head < new.count, old[head] == new[head] {
-            head += 1
-        }
-        var tail = 0
-        while tail < old.count - head, tail < new.count - head, old[old.count - 1 - tail] == new[new.count - 1 - tail] {
-            tail += 1
-        }
-        let added = new[head ..< new.count - tail]
-        return added.count > 1 && added.contains(where: \.isNewline)
     }
 }
 
@@ -64,15 +45,26 @@ final class ComposerView: UIView, UITextViewDelegate {
     var onTip: () -> Void = {}
     var onSplit: () -> Void = {}
     var topLimit: CGFloat = 0
+    /// 紙上的字級：框裡的字跟紙上那一行一樣大，記下那一下不跳
+    var scale: CGFloat = 1 {
+        didSet {
+            if scale != oldValue, opened {
+                restyle()
+                refit()
+            }
+        }
+    }
 
     private let card = ComposerCard()
-    private let field = UITextView()
+    private let field = ComposerField()
     private let hint = UILabel()
     private let done = UIButton(type: .custom)
     private let tipCard = UIButton(type: .custom)
     private let splitChip = UIButton(type: .custom)
     private var splitCount = 0 // 現在拆得出幾行；0＝沒有要給
     private var tall: NSLayoutConstraint?
+    private var hintTop: NSLayoutConstraint?
+    private var styled: CGFloat = 0 // 框裡的字現在是幾點
     private var opened = false
     private var rising = false // 框還在往上升，等鍵盤那段動畫一起走
     private var leaving = false // 要收了，等鍵盤一起走
@@ -87,6 +79,9 @@ final class ComposerView: UIView, UITextViewDelegate {
                 self?.keyboardMoved(note)
             })
         }
+        // 按地球鍵換了輸入法：記下來，下次升起照這個
+        let modes = UITextInputMode.currentInputModeDidChangeNotification
+        tokens.append(center.addObserver(forName: modes, object: nil, queue: .main) { [weak self] _ in self?.field.remember() })
     }
 
     @available(*, unavailable)
@@ -135,11 +130,12 @@ final class ComposerView: UIView, UITextViewDelegate {
         card.isHidden = false
         card.alpha = calm ? 0 : 1
         card.transform = .identity
+        restyle()
         refit()
         layoutIfNeeded()
         card.transform = calm ? .identity : below
         rising = true
-        PerfMeter.time("become") { _ = field.becomeFirstResponder() }
+        PerfMeter.time("become") { _ = field.wake() }
         // 接實體鍵盤時系統不升鍵盤、也不通知：自己升
         if rising {
             move(seconds: Tok.Motion.keyboardSeconds, curve: ComposerView.keyboardCurve)
@@ -271,6 +267,12 @@ final class ComposerView: UIView, UITextViewDelegate {
         onSplit()
     }
 
+    /// 要收了（✓、點紙上一行、切 app）：這時還在打字，記下現在的輸入法
+    func textViewShouldEndEditing(_: UITextView) -> Bool {
+        field.remember()
+        return true
+    }
+
     func textViewDidEndEditing(_ view: UITextView) {
         // 注音選到一半就收：系統這時才把字定下來
         if view.text != was {
@@ -294,6 +296,20 @@ final class ComposerView: UIView, UITextViewDelegate {
             tall?.constant = next
             layoutIfNeeded()
         }
+    }
+
+    /// 字乘字級，每次升起對一次（系統字級要離開 app 才改得到，那時框已經收了）；上下留白照字高重算，單行一樣是 44 高
+    private func restyle() {
+        let font = ComposerHost.font(scale)
+        guard font.pointSize != styled else { return }
+        styled = font.pointSize
+        field.adjustsFontForContentSizeCategory = false
+        hint.adjustsFontForContentSizeCategory = false
+        field.font = font
+        hint.font = font
+        let pad = max(0, (Tok.Shape.hitMin - font.lineHeight) / 2)
+        field.textContainerInset = UIEdgeInsets(top: pad, left: 0, bottom: pad, right: 0)
+        hintTop?.constant = pad
     }
 
     // MARK: 提示卡
@@ -371,8 +387,11 @@ final class ComposerView: UIView, UITextViewDelegate {
     private func pin() {
         let height = field.heightAnchor.constraint(equalToConstant: Tok.Shape.hitMin)
         tall = height
+        let top = hint.topAnchor.constraint(equalTo: field.topAnchor, constant: field.textContainerInset.top)
+        hintTop = top
         NSLayoutConstraint.activate([
             height,
+            top,
             card.leadingAnchor.constraint(equalTo: leadingAnchor, constant: Tok.Space.sm),
             card.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -Tok.Space.sm),
             card.bottomAnchor.constraint(equalTo: keyboardLayoutGuide.topAnchor, constant: -Tok.Space.sm),
@@ -381,7 +400,6 @@ final class ComposerView: UIView, UITextViewDelegate {
             field.bottomAnchor.constraint(equalTo: card.bottomAnchor, constant: -Tok.Space.sm),
             field.trailingAnchor.constraint(equalTo: done.leadingAnchor),
             hint.leadingAnchor.constraint(equalTo: field.leadingAnchor),
-            hint.topAnchor.constraint(equalTo: field.topAnchor, constant: field.textContainerInset.top),
             done.trailingAnchor.constraint(equalTo: card.trailingAnchor, constant: -Tok.Space.xs),
             done.bottomAnchor.constraint(equalTo: card.bottomAnchor, constant: -Tok.Space.sm),
             done.widthAnchor.constraint(equalToConstant: Tok.Shape.hitMin),

@@ -118,7 +118,7 @@ struct PaperView: View {
         }
         .overlay {
             ComposerHost(
-                open: composing, onText: typed, tip: tip, topLimit: listTop,
+                open: composing, onText: typed, tip: tip, topLimit: listTop, scale: size.scale,
                 onBlur: { remote.recording ? () : closeComposer() }, onDone: doneComposer, onTipTap: { tip = false },
                 onSplit: splitComposer
             )
