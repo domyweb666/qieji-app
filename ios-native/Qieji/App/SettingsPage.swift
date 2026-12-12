@@ -90,6 +90,8 @@ struct SettingsPage: View {
         PageGroup(title: Words.groupGeneral) {
             // 字級、紙張材質 2026-11-27 搬到紙的 ⋯ 選單（多米：一調就看得到，放設定要一直切換畫面）
             row(first: true, icon: "circle.lefthalf.filled", Words.look, state: Look.label(look.key), next: true) { picking = true }
+            // 成就（2.2 改版第 7 項）：旁邊寫解鎖了幾個
+            row(icon: "rosette", Words.achievements, state: store.achievements.summary, next: true) { onPage(.achievements) }
         }
     }
 

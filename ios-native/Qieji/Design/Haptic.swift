@@ -12,6 +12,7 @@ import UIKit
 /// | 右下 ＋ 記一行 | add | 輕碰一下 |
 /// | 拖曳放手、刪掉一張紙（放下一個東西） | land | 輕碰一下 |
 /// | 被擋下來：釘滿了、磚上的字不合格 | reject | 錯誤的連震 |
+/// | 解鎖成就（提示從上面滑下來） | cheer | 成功的連震 |
 ///
 /// 系統元件自己會震的（選單、開關、清單的滑動按鈕）不再加，加了會重複。
 enum Haptic {
@@ -55,5 +56,9 @@ enum Haptic {
 
     static func reject() {
         notice.notificationOccurred(.error)
+    }
+
+    static func cheer() {
+        notice.notificationOccurred(.success)
     }
 }
