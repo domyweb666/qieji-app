@@ -110,7 +110,7 @@ extension Tok.Font {
 }
 
 extension Tok.Motion {
-    /// 拿到那一條滑下來、收起來（豆鍵 spring(duration: 0.38, bounce: 0.2)；iOS 16 沒有 bounce 寫法，換成 response／dampingFraction）
+    /// 拿到那一條滑下來、收起來（豆鍵是 0.38 秒、bounce 0.2 的彈簧；iOS 16 沒有 bounce 寫法，換成 response／dampingFraction）
     static let achBanner = Animation.spring(response: 0.38, dampingFraction: 0.8)
     /// 大貼紙放開手彈回原本的角度（豆鍵 0.5 秒、bounce 0.3）
     static let achSettle = Animation.spring(response: 0.5, dampingFraction: 0.7)
