@@ -1,187 +1,288 @@
 import SwiftUI
-import UIKit
 
-// 成就頁與解鎖提示（2.2 改版第 7 項）。長相照蔬菜家族共用的成就元件（薯記 VeggieAchievements）：
-// 上面「已解鎖 N / M」和進度條，下面分組的徽章；解鎖時從上面滑下來一條提示，三秒自己收，點一下也收。
-// 資料與規則在 Core/Achievements.swift。
+// 成就的兩個入口畫面（2.2 改版第 7 項；2026-12-13 照豆鍵的貼紙版改）：
+// 設定頁最上面的成就卡（拿到幾張、一排拿到的小貼紙、「所有成就 ›」），和推進來的所有成就頁（進度環、分組格子、剪影、秘密問號）。
+// 點一張貼紙打開詳情（AchievementDetail）。資料與規則在 Core/Achievements.swift，零件在 AchievementParts.swift。
 
-/// 一枚徽章：圓底＋圖示。沒解鎖是淡的，右下一把小鎖
-struct AchievementBadge: View {
-    let item: Achievement
-    let on: Bool
-    var size: CGFloat = Tok.Shape.achBadge
-    var icon: Font = Tok.Font.achIcon
-
-    var body: some View {
-        ZStack {
-            Circle()
-                .fill(on ? Tok.Col.accent.opacity(Tok.Shape.achFillOn) : Tok.Col.textSecondary.opacity(Tok.Shape.achFillOff))
-            Circle()
-                .strokeBorder(
-                    on ? Tok.Col.accent : Tok.Col.textSecondary.opacity(Tok.Shape.achRingOff),
-                    lineWidth: on ? Tok.Shape.achRingOn : Tok.Shape.hairline
-                )
-            Image(systemName: on || !item.hidden ? item.icon : "questionmark")
-                .font(icon)
-                .foregroundColor(on ? Tok.Col.accent : Tok.Col.textSecondary)
-        }
-        .frame(width: size, height: size)
-        .overlay(alignment: .bottomTrailing) {
-            if !on {
-                Image(systemName: "lock.fill")
-                    .font(Tok.Font.achLock)
-                    .foregroundColor(Tok.Col.textSecondary)
-                    .padding(Tok.Shape.achLockPad)
-                    .background(Tok.Col.surface, in: Circle())
-            }
-        }
-        .accessibilityHidden(true)
-    }
-}
-
-/// 設定 › 一般 › 成就
-struct AchievementsPage: View {
+/// 設定頁最上面的「成就」卡：深茄紫底，標題和拿到幾張，一排橫滑的小貼紙卡（新拿到的在前），最下面一列「所有成就 ›」。
+/// 出現就算看到了：設定入口的小紅點消掉
+struct AchievementsCard: View {
     @ObservedObject var book: AchievementBook
-    private let columns = [GridItem(.adaptive(minimum: Tok.Shape.achCellMin), spacing: Tok.Space.md, alignment: .top)]
+    /// 推進所有成就頁
+    let onAll: () -> Void
+    @State private var detail: Achievement?
+    @Environment(\.displayScale) private var scale
+    @ScaledMetric(relativeTo: .body) private var cardWidth: CGFloat = Tok.Shape.achEntryCard
+    @ScaledMetric(relativeTo: .body) private var stickerSize: CGFloat = Tok.Shape.achEntrySticker
 
     var body: some View {
-        PageScaffold(title: Words.achievements) {
+        VStack(alignment: .leading, spacing: Tok.Space.zero) {
             header
-            ForEach(book.groups, id: \.title) { group in
-                VStack(alignment: .leading, spacing: Tok.Space.sm) {
-                    Text(group.title)
-                        .font(Tok.Font.footnote.weight(.semibold))
-                        .foregroundColor(Tok.Col.textSecondary)
-                        .padding(.leading, Tok.Space.lg)
-                        .accessibilityAddTraits(.isHeader)
-                    LazyVGrid(columns: columns, alignment: .leading, spacing: Tok.Space.lg) {
-                        ForEach(group.items) { cell($0) }
-                    }
-                    .padding(Tok.Space.lg)
-                    .background(Tok.Col.surface)
-                    .clipShape(RoundedRectangle(cornerRadius: Tok.Shape.radiusMd))
-                }
-                .padding(.top, Tok.Space.xl)
-            }
-            Text(Words.achFoot)
-                .font(Tok.Font.footnote)
-                .foregroundColor(Tok.Col.textSecondary)
-                .padding(.top, Tok.Space.lg)
-                .padding(.horizontal, Tok.Space.lg)
+            strip
+            Tok.Col.achSeparator.frame(height: 1 / scale)
+            seeAll
         }
+        .background(Tok.Col.achBackground, in: RoundedRectangle(cornerRadius: Tok.Shape.radiusLg))
+        .clipShape(RoundedRectangle(cornerRadius: Tok.Shape.radiusLg))
+        .padding(.top, Tok.Space.xl)
+        .onAppear { book.markDotSeen() }
+        .fullScreenCover(item: $detail) { AchievementDetail(book: book, item: $0) }
     }
 
     private var header: some View {
-        VStack(alignment: .leading, spacing: Tok.Space.md) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(Words.achUnlockedLead)
-                    .font(Tok.Font.callout)
-                    .foregroundColor(Tok.Col.textSecondary)
-                Spacer()
-                Text(book.summary)
-                    .font(Tok.Font.headline)
-                    .monospacedDigit()
-                    .foregroundColor(Tok.Col.textPrimary)
+        HStack(alignment: .firstTextBaseline, spacing: Tok.Space.sm) {
+            Text(Words.achievements)
+                .font(Tok.Font.achCardTitle)
+                .foregroundColor(Tok.Col.achCream)
+                .accessibilityAddTraits(.isHeader)
+            Spacer(minLength: Tok.Space.sm)
+            Text(Words.achScore(book.count, book.total))
+                .font(Tok.Font.callout)
+                .monospacedDigit()
+                .foregroundColor(Tok.Col.achCreamSecondary)
+                .accessibilityLabel(Words.achProgressVoice(book.count, book.total))
+        }
+        .padding(.horizontal, Tok.Space.lg)
+        .padding(.top, Tok.Space.lg)
+        .padding(.bottom, Tok.Space.xs)
+    }
+
+    @ViewBuilder private var strip: some View {
+        let items = book.strip
+        if items.isEmpty {
+            Text(Words.achStripEmpty)
+                .font(Tok.Font.footnote)
+                .foregroundColor(Tok.Col.achCreamSecondary)
+                .padding(.horizontal, Tok.Space.lg)
+                .padding(.vertical, Tok.Space.md)
+        } else {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(alignment: .top, spacing: Tok.Space.md) {
+                    ForEach(items) { card($0) }
+                }
+                .padding(.horizontal, Tok.Space.lg)
+                .padding(.vertical, Tok.Space.md)
+                .background(PromptTouches())
             }
-            GeometryReader { box in
-                ZStack(alignment: .leading) {
-                    Capsule().fill(Tok.Col.textSecondary.opacity(Tok.Shape.achFillOff))
-                    Capsule().fill(Tok.Col.accent)
-                        .frame(width: book.total == 0 ? Tok.Space.zero : box.size.width * CGFloat(book.count) / CGFloat(book.total))
+        }
+    }
+
+    /// 一張小卡：貼紙、名字、拿到那天
+    private func card(_ item: Achievement) -> some View {
+        let date = book.unlockedAt(item.id)
+        let fresh = book.isFresh(item.id)
+        return Button { detail = item } label: {
+            VStack(spacing: Tok.Space.xxs) {
+                StickerView(item: item, got: date != nil, size: stickerSize)
+                Text(Words.achShownTitle(item, got: date != nil))
+                    .font(Tok.Font.headline)
+                    .foregroundColor(Tok.Col.achCream)
+                if let date {
+                    Text(Words.achGotOnShort(date))
+                        .font(Tok.Font.footnote)
+                        .monospacedDigit()
+                        .foregroundColor(Tok.Col.achCreamSecondary)
                 }
             }
-            .frame(height: Tok.Shape.achBar)
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal, Tok.Space.xs)
+            .padding(.top, Tok.Space.sm)
+            .padding(.bottom, Tok.Space.md)
+            .frame(width: cardWidth)
+            .background(Tok.Col.achCard, in: RoundedRectangle(cornerRadius: Tok.Shape.radiusMd))
+            .overlay(alignment: .topTrailing) {
+                if fresh {
+                    AchievementNewTag()
+                }
+            }
+            .contentShape(RoundedRectangle(cornerRadius: Tok.Shape.radiusMd))
+        }
+        .buttonStyle(PressDim())
+        .accessibilityLabel(Words.achSpoken(item, date: date))
+        .accessibilityValue(fresh ? Words.achNewTag : "")
+    }
+
+    private var seeAll: some View {
+        Button(action: onAll) {
+            HStack(spacing: Tok.Space.md) {
+                Image(systemName: "seal")
+                    .font(Tok.Font.barIcon)
+                    .foregroundColor(Tok.Col.achGlow)
+                    .frame(width: Tok.Space.xl)
+                    .accessibilityHidden(true)
+                Text(Words.achSeeAll)
+                    .font(Tok.Font.body)
+                    .foregroundColor(Tok.Col.achCream)
+                Spacer(minLength: Tok.Space.sm)
+                Image(systemName: "chevron.right")
+                    .font(Tok.Font.chevron)
+                    .foregroundColor(Tok.Col.achCreamTertiary)
+                    .accessibilityHidden(true)
+            }
+            .padding(.horizontal, Tok.Space.lg)
+            .frame(minHeight: Tok.Shape.rowMin)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(PressDim())
+    }
+}
+
+/// 所有成就（設定 › 成就卡 › 所有成就；一次拿到好幾張時點上面那一條也到這裡）。
+/// 頁面照茄記其他推進來的頁（奶油底、頁名大字）；上面一塊深茄紫寫拿到幾張和進度環，每一組的格子放在深茄紫底上（剪影是白的，要深底才看得出）
+struct AchievementsPage: View {
+    @ObservedObject var book: AchievementBook
+    @State private var detail: Achievement?
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @ScaledMetric(relativeTo: .largeTitle) private var scoreSize: CGFloat = Tok.Shape.achScore
+    @ScaledMetric(relativeTo: .body) private var stickerSize: CGFloat = Tok.Shape.achGridSticker
+    @ScaledMetric(relativeTo: .body) private var ringSize: CGFloat = Tok.Shape.achRing
+
+    var body: some View {
+        PageScaffold(title: Words.achievements) {
+            VStack(alignment: .leading, spacing: Tok.Space.zero) {
+                score
+                ForEach(book.groups, id: \.title) { group in
+                    section(group.title, group.items)
+                }
+                Text(Words.achFoot)
+                    .font(Tok.Font.footnote)
+                    .foregroundColor(Tok.Col.textSecondary)
+                    .padding(.top, Tok.Space.lg)
+                    .padding(.horizontal, Tok.Space.lg)
+            }
+            .background(PromptTouches())
+        }
+        .fullScreenCover(item: $detail) { AchievementDetail(book: book, item: $0) }
+    }
+
+    /// 上面那塊：大數字「5／16 張」和一圈進度
+    private var score: some View {
+        HStack(spacing: Tok.Space.lg) {
+            HStack(alignment: .firstTextBaseline, spacing: Tok.Space.xs) {
+                Text(verbatim: "\(book.count)")
+                    .font(Tok.Font.achScore(scoreSize))
+                    .foregroundColor(Tok.Col.achCream)
+                Text(Words.achScoreTail(book.total))
+                    .font(Tok.Font.headline)
+                    .foregroundColor(Tok.Col.achCreamSecondary)
+            }
+            Spacer(minLength: Tok.Space.sm)
+            AchievementRing(got: book.count, total: book.total)
+                .frame(width: ringSize, height: ringSize)
         }
         .padding(Tok.Space.lg)
-        .background(Tok.Col.surface)
-        .clipShape(RoundedRectangle(cornerRadius: Tok.Shape.radiusMd))
+        .background(Tok.Col.achBackground, in: RoundedRectangle(cornerRadius: Tok.Shape.radiusLg))
         .padding(.top, Tok.Space.xl)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Words.achProgressVoice(book.count, book.total))
     }
 
-    private func cell(_ item: Achievement) -> some View {
-        let on = book.isUnlocked(item.id)
-        let secret = item.hidden && !on
-        return VStack(spacing: Tok.Space.sm) {
-            AchievementBadge(item: item, on: on)
-            Text(secret ? Words.achSecretTitle : item.title)
-                .font(Tok.Font.callout.weight(.semibold))
-                .foregroundColor(on ? Tok.Col.textPrimary : Tok.Col.textSecondary)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-            Text(secret ? Words.achSecretDetail : item.detail)
-                .font(Tok.Font.footnote)
-                .foregroundColor(Tok.Col.textSecondary)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-            if let day = book.unlockedAt(item.id) {
-                Text(day.formatted(.dateTime.year().month().day()))
+    /// 一組：上面一行組名和拿到幾張（照設定頁的分組），下面深茄紫底的格子：兩欄，字放很大時改一欄
+    private func section(_ title: String, _ items: [Achievement]) -> some View {
+        let got = items.filter { book.isUnlocked($0.id) }.count
+        return VStack(alignment: .leading, spacing: Tok.Space.sm) {
+            HStack(alignment: .firstTextBaseline, spacing: Tok.Space.sm) {
+                Text(title)
+                    .font(Tok.Font.footnote.weight(.semibold))
+                    .foregroundColor(Tok.Col.textSecondary)
+                    .accessibilityAddTraits(.isHeader)
+                Spacer(minLength: Tok.Space.sm)
+                Text(Words.achGroupCount(got, items.count))
                     .font(Tok.Font.footnote)
                     .monospacedDigit()
                     .foregroundColor(Tok.Col.textSecondary)
+                    .accessibilityLabel(Words.achProgressVoice(got, items.count))
+            }
+            .padding(.horizontal, Tok.Space.lg)
+            grid(items)
+                .padding(Tok.Space.md)
+                .background(Tok.Col.achBackground, in: RoundedRectangle(cornerRadius: Tok.Shape.radiusLg))
+        }
+        .padding(.top, Tok.Space.xl)
+    }
+
+    @ViewBuilder private func grid(_ items: [Achievement]) -> some View {
+        if typeSize.isAccessibilitySize {
+            VStack(spacing: Tok.Space.md) {
+                ForEach(items) { tile($0) }
+            }
+        } else {
+            Grid(horizontalSpacing: Tok.Space.md, verticalSpacing: Tok.Space.md) {
+                ForEach(Self.pairs(items), id: \.self) { pair in
+                    GridRow {
+                        ForEach(pair) { tile($0) }
+                    }
+                }
             }
         }
-        .frame(maxWidth: .infinity)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(secret ? Words.achSecretVoice : Words.achCellVoice(item.title, item.detail, on: on))
+    }
+
+    /// 一格：貼紙、名字、怎麼拿到。條件不截斷，同一排兩格一樣高
+    private func tile(_ item: Achievement) -> some View {
+        let date = book.unlockedAt(item.id)
+        let got = date != nil
+        let fresh = book.isFresh(item.id)
+        return Button { detail = item } label: {
+            VStack(spacing: Tok.Space.xs) {
+                StickerView(item: item, got: got, size: stickerSize)
+                    .padding(.bottom, Tok.Space.xs)
+                Text(Words.achShownTitle(item, got: got))
+                    .font(Tok.Font.headline)
+                    .foregroundColor(got ? Tok.Col.achCream : Tok.Col.achCreamSecondary)
+                Text(Words.achShownDetail(item, got: got))
+                    .font(Tok.Font.callout)
+                    .foregroundColor(Tok.Col.achCreamSecondary)
+            }
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal, Tok.Space.sm)
+            .padding(.vertical, Tok.Space.md)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            .background(Tok.Col.achCard, in: RoundedRectangle(cornerRadius: Tok.Shape.radiusMd))
+            .overlay(alignment: .topTrailing) {
+                if fresh {
+                    AchievementNewTag()
+                }
+            }
+            .contentShape(RoundedRectangle(cornerRadius: Tok.Shape.radiusMd))
+        }
+        .buttonStyle(PressDim())
+        .accessibilityLabel(Words.achSpoken(item, date: date))
+        .accessibilityValue(fresh ? Words.achNewTag : "")
+    }
+
+    /// 兩張一組（一排兩格）
+    private static func pairs(_ items: [Achievement]) -> [[Achievement]] {
+        stride(from: 0, to: items.count, by: 2).map { Array(items[$0 ..< min($0 + 2, items.count)]) }
     }
 }
 
-/// 解鎖提示：根畫面最外層掛一個，只看著成就本（解鎖時紙不用跟著重畫）
-struct AchievementBanner: View {
-    @ObservedObject var book: AchievementBook
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+/// 成就頁上面那圈進度：淡紫走到拿到的比例，中間寫百分比
+private struct AchievementRing: View {
+    let got: Int
+    let total: Int
+
+    private var fraction: CGFloat {
+        total == 0 ? Tok.Space.zero : CGFloat(got) / CGFloat(total)
+    }
 
     var body: some View {
-        ZStack(alignment: .top) {
-            if let item = book.banner {
-                capsule(item)
-                    .id(item.id) // 一個收掉接著下一個：當成新的一條，照樣滑進來、震一下
-                    .padding(.horizontal, Tok.Space.lg)
-                    .padding(.top, Tok.Space.xs)
-                    .transition(reduceMotion ? .opacity : .move(edge: .top).combined(with: .opacity))
-                    .onAppear {
-                        Haptic.cheer()
-                        UIAccessibility.post(notification: .announcement, argument: Words.achBannerVoice(item.title))
-                    }
-                    .task(id: item.id) {
-                        try? await Task.sleep(nanoseconds: UInt64(Tok.Timing.achBannerStay * 1_000_000_000))
-                        // 換成下一個、或已經點掉了：這一趟不收
-                        guard !Task.isCancelled, book.banner?.id == item.id else { return }
-                        close()
-                    }
-            }
+        ZStack {
+            Circle()
+                .stroke(Tok.Col.achRingTrack, lineWidth: Tok.Shape.achRingLine)
+            Circle()
+                .trim(from: Tok.Space.zero, to: fraction)
+                .stroke(Tok.Col.achGlow, style: StrokeStyle(lineWidth: Tok.Shape.achRingLine, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+            Text(verbatim: "\(Int((fraction * 100).rounded()))%")
+                .font(Tok.Font.footnote.weight(.bold))
+                .monospacedDigit()
+                .foregroundColor(Tok.Col.achCream)
+                .minimumScaleFactor(Tok.Font.glyphShrink)
+                .lineLimit(1)
         }
-        .frame(maxWidth: .infinity, alignment: .top)
-        .animation(reduceMotion ? Tok.Motion.fade : Tok.Motion.achBanner, value: book.banner?.id)
-    }
-
-    private func close() {
-        withAnimation(reduceMotion ? Tok.Motion.fade : Tok.Motion.achBanner) { book.dismissBanner() }
-    }
-
-    private func capsule(_ item: Achievement) -> some View {
-        Button { close() } label: {
-            HStack(spacing: Tok.Space.md) {
-                AchievementBadge(item: item, on: true, size: Tok.Shape.achBannerBadge, icon: Tok.Font.achBannerIcon)
-                VStack(alignment: .leading, spacing: Tok.Space.xxs) {
-                    Text(Words.achUnlocked)
-                        .font(Tok.Font.footnote)
-                        .foregroundColor(Tok.Col.textSecondary)
-                    Text(item.title)
-                        .font(Tok.Font.headline)
-                        .foregroundColor(Tok.Col.textPrimary)
-                }
-                Spacer(minLength: Tok.Space.zero)
-            }
-            .padding(.horizontal, Tok.Space.lg)
-            .padding(.vertical, Tok.Space.md)
-            .frost(Capsule())
-            .overlay(Capsule().strokeBorder(Tok.Col.accent.opacity(Tok.Shape.achBannerEdge), lineWidth: Tok.Shape.hairline))
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(Words.achBannerVoice(item.title))
-        .accessibilityHint(Words.achBannerHint)
+        .padding(Tok.Shape.achRingLine / 2)
+        .accessibilityHidden(true)
     }
 }

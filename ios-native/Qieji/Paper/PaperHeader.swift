@@ -65,6 +65,8 @@ struct PaperHeader: View {
                 // 選單裡的圖示用墨色（2.2 第 5 項）：全 app 的 tint 是茄紫，不擋的話系統把每個圖示都染紫
                 .tint(Tok.Col.textPrimary)
                 .accessibilityLabel(Words.menu)
+                // 拿到新貼紙：⋯ 右上一個小紅點，進設定看到成就卡就消（只看著成就本，紙不跟著重畫）
+                .achievementDot(store.achievements)
                 .bigPeek(Words.menu, symbol: "ellipsis")
                 // 打字時 ⋯ 右邊多一顆茄紫 ✓（照 iOS 提醒事項），⋯ 用鍵盤的時鐘滑過去讓位
                 if showDone {
