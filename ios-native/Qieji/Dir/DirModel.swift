@@ -309,7 +309,7 @@ final class DirModel: ObservableObject {
         scene = Scene(entries: Seats.seatedLayout(store.book), drag: nil)
         if let spot {
             stand(at: spot)
-        } else {
+        } else if ready {
             page = DirCells.openPage(store.current, pages: pages)
         }
         gridTouch.scroll(toPage: page, animated: false)
@@ -320,13 +320,14 @@ final class DirModel: ObservableObject {
             return
         }
         // 剛打開 app 就按、還沒先做好：先掛上去（還在螢幕外），真的畫出一格才開始滑（為什麼不用主佇列見 NextFrame）。
-        // 那時格子區還沒量過、捲動區還沒掛上：畫出一格之後再算一次停哪頁、捲過去，頁點、點到的磚、放大的起點才對得上
+        // 那時格子區還沒量過、捲動區還沒掛上：升起之後再下一格才算停哪頁、捲過去，頁點、點到的磚、放大的起點才對得上。
+        // 升起前（open 這裡、或升起的同一格）改頁，面板會讀到舊位置卡在螢幕外、只剩霧
+        // （2026-12-13 limrun 重現：剛開 app 就按「管理所有清單」三次兩次卡住；這樣改三次都對，停第 2 頁也對）
         NextFrame.run { [weak self] in
             guard let self else { return }
-            if spot == nil {
-                seekOpenPage()
-            }
             rise()
+            guard spot == nil else { return }
+            NextFrame.run { [weak self] in self?.seekOpenPage() }
         }
     }
 
