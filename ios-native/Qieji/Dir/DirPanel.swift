@@ -393,17 +393,21 @@ struct DirPanel: View {
                 row("trash", Words.trash, count: model.trashed) { onRoute(.trash) }
                     .accessibilityLabel(Words.trashVoice(model.trashed))
             }
-            row("gearshape", Words.settings, count: nil) { onRoute(.settings) }
+            row("gearshape", Words.settings, count: nil, dot: true) { onRoute(.settings) }
         }
         .padding(.horizontal, Tok.Space.lg)
         .disabled(model.editing)
     }
 
-    private func row(_ symbol: String, _ title: String, count: Int?, action: @escaping () -> Void) -> some View {
+    /// dot＝這一列跟著成就的小紅點（「設定」：拿到新貼紙就亮，進設定看到成就卡就消）
+    private func row(_ symbol: String, _ title: String, count: Int?, dot: Bool = false, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: Tok.Space.sm) {
                 Image(systemName: symbol)
                 Text(title)
+                if dot {
+                    AchievementDotInline(book: store.achievements)
+                }
                 Spacer()
                 if let count {
                     Text(String(count))

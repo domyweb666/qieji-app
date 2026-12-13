@@ -212,6 +212,7 @@ extension Store {
         draft = ""
         toast = nil
         replaceBook(fresh)
+        achievements.reset() // 成就一起歸零（2.2 改版第 7 項）
         open(first.id)
         return disk.write(fresh)
     }

@@ -13,10 +13,10 @@ from pathlib import Path
 sys.stdout.reconfigure(encoding="utf-8")
 API = "https://api.appstoreconnect.apple.com/v1"
 BUNDLE_ID = "org.domyweb.qieji"
-VERSION = "2.1.0"
+VERSION = "2.2.0"
 LOCALE = "zh-Hant"
-RELEASE = "AFTER_APPROVAL"  # 多米 2026-11-24 替 2.0.0 選：審過馬上全部發；2.1.0 沿用，送前再問一次
-SHEET = Path(__file__).resolve().parent.parent / ".vibe" / "送審貼上版-2.1.0.md"
+RELEASE = "AFTER_APPROVAL"  # 多米 2026-11-24 替 2.0.0 選：審過馬上全部發；2.2.0 沿用（12/13 多米授權代決）
+SHEET = Path(__file__).resolve().parent / "送審稿-2.2.0.md"
 EDITABLE = {"PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED", "REJECTED", "METADATA_REJECTED", "INVALID_BINARY"}
 LIVE = {"READY_FOR_SALE", "READY_FOR_DISTRIBUTION"}
 REVIEW_FIELDS = ("contactFirstName", "contactLastName", "contactPhone", "contactEmail",

@@ -2,10 +2,34 @@ import SwiftUI
 import UIKit
 
 /// 面板滑到哪。拉把手時每一格都改：自己一份，只有面板的位置、後面的霧跟著動，裡面的磚和整個目錄不重算（2026-11-26 效能審查第 3 條）
+///
+/// 這裡不用 @Published，改成「值改完才通知」。@Published 是改之前就通知：
+/// withAnimation 會把排著的重畫當場做掉，如果剛好卡在「通知了、還沒改」中間，面板讀到舊的 progress 0，
+/// 這次通知就被用掉了，之後不會再畫，面板永遠卡在螢幕外、只剩霧（霧晚一點畫，讀到 1）。
+/// 11/26、12/13 兩次、三個情境都是這個（2026-12-13 limrun 量到時序）。改完才通知，之後不管什麼時候畫，讀到的都是新值。
+/// 別改回 @Published：DirSlideOrderTests 會擋
 final class DirSlide: ObservableObject {
-    @Published var progress: CGFloat = 0 // 0＝收起、1＝全開
-    @Published var fading = false // 這次用淡的不用滑的
-    @Published var pulled: CGFloat = 0 // 用淡的那次，把手把面板往下拉了多少（收起時留在那裡淡掉）
+    /// 0＝收起、1＝全開
+    var progress: CGFloat = 0 {
+        didSet { settled(progress != oldValue) }
+    }
+
+    /// 這次用淡的不用滑的
+    var fading = false {
+        didSet { settled(fading != oldValue) }
+    }
+
+    /// 用淡的那次，把手把面板往下拉了多少（收起時留在那裡淡掉）
+    var pulled: CGFloat = 0 {
+        didSet { settled(pulled != oldValue) }
+    }
+
+    /// 值已經放好了才叫畫面重畫（在 withAnimation 裡改的，照樣跟著那次動畫）
+    private func settled(_ changed: Bool) {
+        if changed {
+            objectWillChange.send()
+        }
+    }
 }
 
 /// 面板滑到哪：放在 slide（拉把手每一格只重畫面板的位置）

@@ -31,6 +31,7 @@ enum Page: Hashable {
     case news
     case family
     case gestures // 設定「手勢」（2.2 第 6 項）
+    case achievements // 設定「成就」（2.2 改版第 7 項）
 }
 
 /// 根畫面：紙是家。打開就是上次那張紙，其他畫面都從紙上面升起來。
@@ -106,11 +107,14 @@ struct RootView: View {
                     case .news: NewsPage()
                     case .family: FamilyPage()
                     case .gestures: GesturesPage(store: store)
+                    case .achievements: AchievementsPage(book: store.achievements)
                     }
                 }
         }
         .tint(Tok.Col.accent)
         .overlay { ToastBar(store: store, toasts: store.toasts, fab: store.fab, onPaper: path.isEmpty) }
+        // 拿到新貼紙：從上面滑下來（只看著成就本，紙不跟著重畫）。好幾張一起拿到，點了去所有成就頁
+        .overlay(alignment: .top) { AchievementBanner(book: store.achievements) { openAchievements() } }
         .sheet(item: $sheet) { _ in
             // 付費頁：系統表單，從下面升起、一次展開到全高（2026-11-14 多米真機：半高要再滑一次才看得到購買鍵）、往下拉可以關
             FullView(shop: shop, store: store) { sheet = nil }
@@ -309,6 +313,14 @@ struct RootView: View {
             manage: { dir.open() }, gone: { [weak switcher] in switcher?.isOpen = false }
         ))
         switcher.isOpen = true
+    }
+
+    /// 拿到那一條（一次好幾張）點了：推進所有成就頁；已經在那一頁就不再推
+    private func openAchievements() {
+        KeyboardWatch.dismiss()
+        if path.last != .achievements {
+            path.append(.achievements)
+        }
     }
 
     /// 紙上、目錄裡要去別的畫面

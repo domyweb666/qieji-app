@@ -1,21 +1,24 @@
 name: TestFlight (SwiftUI)
 
 # 茄記 SwiftUI 版（ios-native/，版本 2.0.0）送 TestFlight。2026-11-21 寫好，還沒跑過。
-# 只有多米開口才打包：推一個 tfs- 開頭的 tag（例如 tfs-1），或在 Actions 頁按 Run workflow。推一般的 commit 不會觸發。
+# 會打包的情況：推一個 tfs- 開頭的 tag（例如 tfs-1）、在 Actions 頁按 Run workflow，或推分支時 commit 訊息有 [testflight]。一般 commit 不會觸發。
 # Expo 版（1.1.x）照舊用 EAS，不走這條。
 # Bundle ID 跟 1.1 同一個（多米 2026-11-21 定：直接換掉手機上的 1.1 來試手感）：
 # 這個 build 只會到 TestFlight 的測試者手上，不會到 App Store 的使用者；裝了會取代手機上的 1.1。
 # repo 是私人的，macOS 機器的分鐘數照十倍扣。
 # 簽章與上傳照番茄帳 testflight-native.yml 那套（App Store Connect API 金鑰＋Xcode 自動簽章，app 與控制中心擴充一起簽）。
 # 要先在 repo 的 Settings → Secrets 放四個值：ASC_KEY_ID、ASC_ISSUER_ID、ASC_PRIVATE_KEY、APPLE_TEAM_ID。
+# 2026-12-12 加：推上任何分支、commit 訊息有「[testflight]」也會自動送（多米要 Claude 能自己送測）。
+# 沒有這個字的分支推送整條跳過，也不進下面的 concurrency 群組，免得把正在打包的那次取消掉。
 on:
   push:
     tags: ['tfs-*']
+    branches: ['**']
   workflow_dispatch:
 
 # 連按多次只編最後一次
 concurrency:
-  group: testflight-native
+  group: ${{ (github.event_name == 'push' && startsWith(github.ref, 'refs/heads/') && !contains(github.event.head_commit.message, '[testflight]')) && format('skip-{0}', github.run_id) || 'testflight-native' }}
   cancel-in-progress: true
 
 permissions:
@@ -29,6 +32,11 @@ env:
 
 jobs:
   build:
+    # tag、手動按，或分支推送且 commit 訊息有 [testflight] 才跑
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      startsWith(github.ref, 'refs/tags/') ||
+      contains(github.event.head_commit.message, '[testflight]')
     runs-on: macos-26
     timeout-minutes: 60
     env:

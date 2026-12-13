@@ -40,6 +40,8 @@ struct SettingsPage: View {
 
     var body: some View {
         PageScaffold(title: Words.settings) {
+            // 成就卡（2.2 改版第 7 項，2026-12-13 照豆鍵的入口 A 放最上面）：拿到幾張、一排小貼紙、所有成就 ›
+            AchievementsCard(book: store.achievements) { onPage(.achievements) }
             general
             data
             buying
@@ -90,6 +92,7 @@ struct SettingsPage: View {
         PageGroup(title: Words.groupGeneral) {
             // 字級、紙張材質 2026-11-27 搬到紙的 ⋯ 選單（多米：一調就看得到，放設定要一直切換畫面）
             row(first: true, icon: "circle.lefthalf.filled", Words.look, state: Look.label(look.key), next: true) { picking = true }
+            // 成就 2026-12-13 從這一列改成最上面那張成就卡
         }
     }
 

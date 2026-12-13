@@ -28,6 +28,8 @@ final class Store: ObservableObject {
 
     /// 提示條自己一份（跟 fab 一樣）：出現、收起只重畫提示條，不叫紙跟著重算
     let toasts = Toasts()
+    /// 成就本（2.2 改版第 7 項）。自己一份：解鎖、跳提示只重畫提示和成就頁，不叫紙跟著重算
+    let achievements: AchievementBook
     var toast: Toast? {
         get { toasts.now }
         set { toasts.now = newValue }
@@ -179,6 +181,8 @@ final class Store: ObservableObject {
     init(book: Notebook = Notebook(), disk: Disk? = nil) {
         self.book = book
         self.disk = disk
+        // 沒有存檔（單元測試、假資料模式）：成就只放記憶體，不碰手機上記的
+        achievements = AchievementBook(app: "qieji", all: QiejiAchievements.all, defaults: disk == nil ? nil : .standard)
         currentID = book.notes.first { !$0.deleted }?.id
     }
 
@@ -410,6 +414,7 @@ final class Store: ObservableObject {
         if saved {
             saveFailed = false
             pushWidget() // 存檔成功才推給桌面小工具（1.1 多米 2026-10-31）
+            checkAchievements() // 存檔成功才對成就（背景算，見 StoreAchievements）
             if CloudLink.shared.store === self {
                 CloudLink.shared.pushSoon() // 存檔成功才把改過的紙傳上 iCloud
             }
@@ -450,5 +455,6 @@ final class Store: ObservableObject {
         currentID = last.flatMap { id in book.note(id).flatMap { $0.deleted ? nil : id } }
             ?? book.notes.filter { !$0.deleted }.max { $0.updated < $1.updated }?.id
         loaded = true
+        checkAchievements() // 打開先對一次：第一次只記不跳，之後的第一個動作才跳得出提示
     }
 }
