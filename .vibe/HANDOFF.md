@@ -1,3 +1,8 @@
+> **2026-12-13 深夜：多米說 230 OK，要送審 2.2.0 上架，並說「你自己決定，然後上架」。新對話接手第一件事就是送審（多米已授權，不用再問）。**
+> 現況（asc-status-4，run 49120862825）：線上 2.0.0；2.0.1／2.1.0／2.2.0 都沒建過、沒有草稿；build 230 VALID；內購 APPROVED。送審稿草稿 `.aso/送審稿-2.2.0.md`（新功能說明 12 條、英文審查備註 3404 bytes、出處與待確認清單）。
+> 我替多米定的：新功能說明用草稿那 12 條（備選 8 條不放、兩條「待確認」不放）；截圖這次不換（第 1、5、10 張與 230 對不上，列下一版）；描述不動；審過自動發（照舊）；App 內新功能卡片下一版補；iPad 沒測（風險）；錄影不先準備。
+> 送審步驟：1) `.aso/asc_release.py` 第 16 行 VERSION="2.2.0"、第 19 行 SHEET 改 `送審稿-2.2.0.md`、RELEASE 不動；2) 送審稿拿掉「待多米」那兩行；3) commit＋push feat/2.2-achievements（commit 訊息不准有 [testflight]）；4) 推 `asc-write-2`（先 ls-remote 看號碼沒用過）寫進後台、讀 log 的讀回比對；5) 比對對了推 `asc-submit-230`；6) 推 `asc-status-5` 確認 WAITING_FOR_REVIEW，補上架經驗第 9 步閘門紀錄、更新記憶。
+
 > **2026-12-13 晚：「管理所有清單只剩霧」根本修正 31e4c36＋acddb5b（CI 471 條 0 失敗）。2.2.0 (230) 12/13 上 TestFlight（tfs-16，run 49117323529），真機沒驗，下一個 tag `tfs-17`。** 多米要從根本解決。根因是 DirSlide 用 @Published：改之前就通知，withAnimation 當場重畫時若卡在「通知了、還沒改」中間，面板讀到舊 progress，這次通知被用掉後不再畫。改成 didSet 才 objectWillChange.send()（值放好才通知），之後任何時候畫都讀到新值；加 DirSlideOrderTests 5 條釘住順序（改回 @Published 會紅）。前兩次的晚一格升起（b42b4cb、aaa8b62）留著當第二層。這次沒上 limrun 驗（多米沒再給點數）；真機待驗 D1–D3：剛開 app 就開目錄、快速換張再馬上開目錄、正在看第 2 頁那張時開目錄停第 2 頁。其他用 @Published 又在 withAnimation 裡改、而且只有部分畫面看著的狀態，理論上也可能有同一種問題，沒逐一查。
 
 > **2026-12-13 晚：「管理所有清單只剩霧」第二次修正 aaa8b62（量測找到根因，CI 見下一筆）。** limrun 加時間序紀錄量到：卡的是目錄已做好（ready）那條路，剛開 app 約 3 秒換張再按，5 次 2 次卡；rise() 的 withAnimation 當場重畫，面板 DirSlideMove 讀到 progress 0、霧讀到 1，之後面板沒再畫。跟停哪頁無關。改成不管 ready 與否都 NextFrame 晚一格才 rise()；停頁邏輯照留。驗：新步驟 6/6、剛開 app 就按 4/4、停第 2 頁點磚開對。沒驗到：剛開 app 時正在看第 2 頁（假資料造不出）。limrun 約 17 分鐘、機器已刪。這條路 12/09 之前就有，只是時間點難撞到。順手看到：面板升起動畫中 DirHost 每格重算，沒動。量測紀錄在 session scratchpad（會被清）。
