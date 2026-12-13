@@ -292,7 +292,7 @@ final class DirModel: ObservableObject {
     func open(move: String? = nil, at spot: Origin? = nil) {
         guard !shown else { return }
         endKeyboard()
-        // 刪完一張回來的（spot）：同一刻剛改過資料，那次重畫沒帶動畫，晚一格才滑，不然面板直接出現在定位
+        // 目錄先做好了、不是刪完一張回來的（spot 站回記下的那頁）：這裡就能算停哪頁
         let ready = stage == DirModel.stages && spot == nil
         measure()
         moveLine = move
@@ -315,18 +315,17 @@ final class DirModel: ObservableObject {
         gridTouch.scroll(toPage: page, animated: false)
         stage = DirModel.stages
         shown = true
-        guard !ready else {
-            rise()
-            return
-        }
-        // 剛打開 app 就按、還沒先做好：先掛上去（還在螢幕外），真的畫出一格才開始滑（為什麼不用主佇列見 NextFrame）。
-        // 那時格子區還沒量過、捲動區還沒掛上：升起之後再下一格才算停哪頁、捲過去，頁點、點到的磚、放大的起點才對得上。
-        // 升起前（open 這裡、或升起的同一格）改頁，面板會讀到舊位置卡在螢幕外、只剩霧
-        // （2026-12-13 limrun 重現：剛開 app 就按「管理所有清單」三次兩次卡住；這樣改三次都對，停第 2 頁也對）
+        // 不管做好了沒，都先掛上去（還在螢幕外），真的畫出一格才開始滑（為什麼不用主佇列見 NextFrame）。
+        // 同一刻接著升起的話，withAnimation 會先把這一刻改的東西當場畫掉；有時面板那層在 progress 還沒換成 1 時就被畫了
+        // （@Published 是改之前通知），之後不再更新，面板卡在螢幕外、霧照樣升起來。
+        // 2026-12-13 limrun 量到：剛開 app 約 3 秒（目錄剛做好）換張再按「管理所有清單」，5 次 2 次卡住；
+        // 卡住那次 rise 裡面板讀到 progress 0、霧讀到 1，之後面板沒再畫過；晚一格升起，rise 裡不再當場畫任何東西
         NextFrame.run { [weak self] in
             guard let self else { return }
             rise()
-            guard spot == nil else { return }
+            // 還沒先做好的：那時格子區還沒量過、捲動區還沒掛上，升起之後再下一格才算停哪頁、捲過去，
+            // 頁點、點到的磚、放大的起點才對得上（升起前改頁一樣會卡在螢幕外）
+            guard !ready, spot == nil else { return }
             NextFrame.run { [weak self] in self?.seekOpenPage() }
         }
     }
