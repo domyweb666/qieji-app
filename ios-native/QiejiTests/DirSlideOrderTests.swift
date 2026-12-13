@@ -1,4 +1,3 @@
-import Combine
 @testable import Qieji
 import SwiftUI
 import XCTest
@@ -23,19 +22,19 @@ final class DirSlideOrderTests: XCTestCase {
 
     func testProgressIsInPlaceWhenNotified() {
         let slide = DirSlide()
-        let got = seen(slide, { "\($0.progress)" }, change: { slide.progress = 1 })
+        let got = seen(slide, { "\($0.progress)" }) { slide.progress = 1 }
         XCTAssertEqual(got, ["1.0"])
     }
 
     func testFadingIsInPlaceWhenNotified() {
         let slide = DirSlide()
-        let got = seen(slide, { "\($0.fading)" }, change: { slide.fading = true })
+        let got = seen(slide, { "\($0.fading)" }) { slide.fading = true }
         XCTAssertEqual(got, ["true"])
     }
 
     func testPulledIsInPlaceWhenNotified() {
         let slide = DirSlide()
-        let got = seen(slide, { "\($0.pulled)" }, change: { slide.pulled = 40 })
+        let got = seen(slide, { "\($0.pulled)" }) { slide.pulled = 40 }
         XCTAssertEqual(got, ["40.0"])
     }
 
@@ -43,16 +42,16 @@ final class DirSlideOrderTests: XCTestCase {
     func testSameValueDoesNotNotify() {
         let slide = DirSlide()
         slide.progress = 1
-        let got = seen(slide, { "\($0.progress)" }, change: { slide.progress = 1 })
+        let got = seen(slide, { "\($0.progress)" }) { slide.progress = 1 }
         XCTAssertEqual(got, [])
     }
 
     /// 在 withAnimation 裡改（升起就是這樣）也一樣：通知時已經是新值
     func testInsideAnimationStillInPlace() {
         let slide = DirSlide()
-        let got = seen(slide, { "\($0.progress)" }, change: {
+        let got = seen(slide, { "\($0.progress)" }) {
             withAnimation(Tok.Motion.dirPanel) { slide.progress = 1 }
-        })
+        }
         XCTAssertEqual(got, ["1.0"])
     }
 }
